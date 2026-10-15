@@ -5,7 +5,7 @@ import { PLACES } from '@/data/places';
 import { CITIES } from '@/data/trip';
 import { useTripStore } from '@/store/useTripStore';
 import { useUI } from '@/store/useUI';
-import { Button, Chip, EmptyState, IconButton, PLACE_CATEGORY_META, SectionHeader, TextInput } from '@/ui';
+import { Button, Chip, EmptyState, IconButton, PLACE_CATEGORY_META, Segmented, SectionHeader, TextInput } from '@/ui';
 import {
   DISCOVER_CITIES,
   EMPTY_FILTERS,
@@ -13,12 +13,19 @@ import {
   hasActiveFilters,
   type PlaceFilters,
 } from './filterPlaces';
+import { KoyoPlanner } from './koyo/KoyoPlanner';
 import { PlaceCard, SeasonCard } from './PlaceCard';
 import { PlaceDetailSheet } from './PlaceDetailSheet';
 import s from './DiscoverPage.module.css';
 
 const PLACE_BY_ID = new Map(PLACES.map((p) => [p.id, p]));
 const CATEGORY_ORDER: PlaceCategory[] = ['sight', 'food', 'shopping', 'experience'];
+
+type DiscoverMode = 'places' | 'koyo';
+const MODE_OPTIONS = [
+  { value: 'places' as const, label: '景點美食' },
+  { value: 'koyo' as const, label: '紅葉查詢' },
+];
 
 export function DiscoverPage() {
   const days = useTripStore((st) => st.days);
@@ -30,6 +37,7 @@ export function DiscoverPage() {
 
   const [filters, setFilters] = useState<PlaceFilters>(EMPTY_FILTERS);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [mode, setMode] = useState<DiscoverMode>('places');
 
   const patch = (p: Partial<PlaceFilters>) => setFilters((f) => ({ ...f, ...p }));
 
@@ -41,8 +49,10 @@ export function DiscoverPage() {
   useEffect(() => {
     const placeId = focus?.placeId;
     if (!placeId) return;
-    if (PLACE_BY_ID.has(placeId)) setOpenId(placeId);
-    else toast('這個地點已不在探索清單中', 'info');
+    if (PLACE_BY_ID.has(placeId)) {
+      setMode('places');
+      setOpenId(placeId);
+    } else toast('這個地點已不在探索清單中', 'info');
     clearFocus();
   }, [focus, clearFocus, toast]);
 
@@ -50,9 +60,33 @@ export function DiscoverPage() {
 
   const emptyFavorites = filters.favoritesOnly && favorites.length === 0;
 
+  const header = (
+    <>
+      <SectionHeader eyebrow="Discover" title="探索京阪神" />
+      <Segmented
+        label="探索內容"
+        options={MODE_OPTIONS}
+        value={mode}
+        onChange={(m) => {
+          setMode(m);
+          setOpenId(null);
+        }}
+      />
+    </>
+  );
+
+  if (mode === 'koyo') {
+    return (
+      <div className={s.page}>
+        {header}
+        <KoyoPlanner />
+      </div>
+    );
+  }
+
   return (
     <div className={s.page}>
-      <SectionHeader eyebrow="Discover" title="探索京阪神" />
+      {header}
 
       <div className={s.searchWrap}>
         <Search className={s.searchIcon} aria-hidden="true" />
