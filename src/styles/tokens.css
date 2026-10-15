@@ -1,0 +1,157 @@
+/* 版面概念：手機單欄的「旅行手帳 × 車站時刻表」——左側等寬字時刻、右側內容；桌機置中最寬 760px */
+:root {
+  /* 色彩：胡粉藍白底、墨藍字、藍染主色、紅葉只用在「現在」與警示 */
+  --bg: #f2f4f8;
+  --surface: #ffffff;
+  --surface-2: #e9edf4;
+  --surface-3: #dfe5ee;
+  --ink: #172038;
+  --ink-2: #48526d;
+  --ink-3: #6f7891;
+  --line: #d9dfe9;
+  --line-strong: #c3cbd9;
+  --accent: #2e4a86;
+  --accent-hover: #253d70;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2e8f5;
+  --maple: #b93b25;
+  --maple-soft: #fae5df;
+  --moss: #3b6b45;
+  --moss-soft: #e0ede2;
+  --gold: #8c6a22;
+  --gold-soft: #f3ead6;
+  --overlay: rgba(14, 20, 36, 0.48);
+
+  --traveler-me: #2e4a86;
+  --traveler-wife: #a8406f;
+  --traveler-mom: #3b6b45;
+
+  /* 交通方式色（時刻表上的路線色塊） */
+  --mode-train: #1f6fb2;
+  --mode-subway: #c8352b;
+  --mode-bus: #2f7d4f;
+  --mode-taxi: #a77a12;
+  --mode-walk: #6f7891;
+  --mode-ropeway: #13808a;
+  --mode-boat: #2a7fa8;
+  --mode-tour: #6b4fa0;
+  --mode-flight: #172038;
+
+  --shadow-1: 0 1px 2px rgba(23, 32, 56, 0.06), 0 2px 8px rgba(23, 32, 56, 0.06);
+  --shadow-2: 0 12px 40px rgba(23, 32, 56, 0.22);
+  --focus: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+
+  /* 字體：霞鶩文楷做標題（手帳感）、思源黑體內文、Plex Mono 做時刻與金額 */
+  --font-display: 'LXGW WenKai TC', 'Kaiti TC', 'DFKai-SB', 'BiauKai', serif;
+  --font-body: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'Heiti TC', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --fs-2xs: 0.6875rem;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.0625rem;
+  --fs-xl: 1.3125rem;
+  --fs-2xl: 1.625rem;
+  --fs-3xl: 2.25rem;
+
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-pill: 999px;
+
+  --tap: 44px;
+  --top-h: 56px;
+  --nav-h: 64px;
+  --content-max: 760px;
+  --gutter: 16px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0c111e;
+    --surface: #141b2c;
+    --surface-2: #1b2338;
+    --surface-3: #232c44;
+    --ink: #e6eaf3;
+    --ink-2: #a8b1c6;
+    --ink-3: #7d879e;
+    --line: #253048;
+    --line-strong: #34405c;
+    --accent: #8fa9ec;
+    --accent-hover: #a7bcf2;
+    --accent-ink: #0c111e;
+    --accent-soft: #1e2a49;
+    --maple: #f08a72;
+    --maple-soft: #3b201b;
+    --moss: #8dc497;
+    --moss-soft: #19301f;
+    --gold: #dcb869;
+    --gold-soft: #33291a;
+    --overlay: rgba(0, 0, 0, 0.6);
+    --traveler-me: #8fa9ec;
+    --traveler-wife: #e88fb8;
+    --traveler-mom: #8dc497;
+    --mode-train: #6aa8e0;
+    --mode-subway: #ef7b70;
+    --mode-bus: #74c194;
+    --mode-taxi: #dcb869;
+    --mode-walk: #8d97ad;
+    --mode-ropeway: #5cc1c9;
+    --mode-boat: #6cbbe0;
+    --mode-tour: #b29ae0;
+    --mode-flight: #e6eaf3;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.25);
+    --shadow-2: 0 12px 40px rgba(0, 0, 0, 0.55);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --bg: #0c111e;
+  --surface: #141b2c;
+  --surface-2: #1b2338;
+  --surface-3: #232c44;
+  --ink: #e6eaf3;
+  --ink-2: #a8b1c6;
+  --ink-3: #7d879e;
+  --line: #253048;
+  --line-strong: #34405c;
+  --accent: #8fa9ec;
+  --accent-hover: #a7bcf2;
+  --accent-ink: #0c111e;
+  --accent-soft: #1e2a49;
+  --maple: #f08a72;
+  --maple-soft: #3b201b;
+  --moss: #8dc497;
+  --moss-soft: #19301f;
+  --gold: #dcb869;
+  --gold-soft: #33291a;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --traveler-me: #8fa9ec;
+  --traveler-wife: #e88fb8;
+  --traveler-mom: #8dc497;
+  --mode-train: #6aa8e0;
+  --mode-subway: #ef7b70;
+  --mode-bus: #74c194;
+  --mode-taxi: #dcb869;
+  --mode-walk: #8d97ad;
+  --mode-ropeway: #5cc1c9;
+  --mode-boat: #6cbbe0;
+  --mode-tour: #b29ae0;
+  --mode-flight: #e6eaf3;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-2: 0 12px 40px rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}

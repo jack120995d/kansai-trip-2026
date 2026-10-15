@@ -1,0 +1,449 @@
+/* 地圖頁外框。
+   isolation: isolate 讓 Leaflet 內部 z-index（最高 1000）全部關在這個容器裡，
+   不會蓋過 App 的頂欄（50）、底部導覽（60）、Sheet（100）與 Toast（200）。 */
+.root {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* 最後的 1px 是頂欄的下框線；少了它整頁會多出 1px 可捲動高度 */
+  height: calc(100vh - var(--top-h) - var(--nav-h) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1px);
+  height: calc(100dvh - var(--top-h) - var(--nav-h) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 1px);
+  background: var(--surface-2);
+  /* 由 MapPage 依清單面板高度更新：讓版權標示浮在面板上方 */
+  --map-bottom-inset: 64px;
+}
+/* Leaflet 初始化失敗：沒有地圖，只留日期列＋清單＋導航 */
+.rootNoMap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+}
+.rootNoMap .topStack {
+  position: static;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+/* 深色模式下沒有專用深色圖磚時（見 tiles.ts），把淺色圖磚反相；只影響圖磚層，標記與彈窗不受影響 */
+.mapDarkTiles :global(.leaflet-tile-pane) {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.7);
+}
+
+/* ───────── 地圖上方的浮動控制 ───────── */
+.topStack {
+  position: absolute;
+  z-index: 1100;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  pointer-events: none; /* 空白處的觸控要穿透到地圖，只有按鈕本身接收 */
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.head > * {
+  pointer-events: auto;
+}
+.sideCol {
+  align-self: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.sideCol > * {
+  pointer-events: auto;
+}
+.sideBtn {
+  box-shadow: var(--shadow-1);
+  border-color: var(--line-strong);
+}
+.sideBtn:disabled {
+  opacity: 0.6;
+}
+
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: 8px 12px;
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  box-shadow: var(--shadow-1);
+}
+.banner svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+/* 日期 Chip 列：窄螢幕可左右滑動 */
+.bar {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-1);
+}
+.bar::-webkit-scrollbar {
+  display: none;
+}
+.bar .chipTall,
+.toolsRow .chipTall {
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 14px;
+  gap: 6px;
+}
+.chipDate {
+  font-size: var(--fs-xs);
+  opacity: 0.8;
+}
+.toolsRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.toolsRow .chipTall {
+  box-shadow: var(--shadow-1);
+}
+
+/* ───────── Leaflet 樣式覆寫（全部限定在 .root 底下） ───────── */
+.root :global(.leaflet-container) {
+  font-family: inherit;
+}
+.root :global(.leaflet-bottom) {
+  bottom: var(--map-bottom-inset);
+}
+.root :global(.leaflet-control-attribution) {
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  color: var(--ink-3);
+  font-size: 10px;
+  line-height: 1.5;
+  padding: 0 6px;
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
+}
+.root :global(.leaflet-control-attribution a) {
+  color: var(--ink-2);
+}
+
+.root .popup :global(.leaflet-popup-content-wrapper) {
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-2);
+}
+.root .popup :global(.leaflet-popup-tip) {
+  background: var(--surface);
+}
+.root .popup :global(.leaflet-popup-content) {
+  margin: 12px 14px;
+  font-size: var(--fs-md);
+  line-height: 1.45;
+}
+.root .popup :global(a.leaflet-popup-close-button) {
+  top: 0;
+  right: 0;
+  width: var(--tap);
+  height: var(--tap);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--ink-3);
+}
+.root .popup :global(a.leaflet-popup-close-button:hover) {
+  color: var(--ink);
+}
+
+/* ───────── 彈出視窗內容 ───────── */
+.popupRoot {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.popupBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.popupDay,
+.popupTitle {
+  padding-right: 28px; /* 讓出右上角的關閉按鈕 */
+}
+.popupDay {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--accent);
+}
+.popupTitle {
+  font-size: var(--fs-md);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.popupMeta {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.popupSub {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  line-height: 1.4;
+}
+.popupActions {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.root a.popupLink,
+.root .popupBtn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid transparent;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.root a.popupLink {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.root .popupBtn {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.popupLink svg {
+  width: 16px;
+  height: 16px;
+}
+.popupSep {
+  width: 100%;
+  margin: 10px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+/* ───────── 標記（divIcon，內容在 markers.ts 以字串產生） ───────── */
+.pinIcon {
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+}
+.pin {
+  --pin-c: var(--accent);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--pin-c);
+  color: var(--accent-ink);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-1);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  transition: transform 0.12s var(--ease);
+}
+.pinIcon:hover .pin {
+  transform: scale(1.1);
+}
+.pin svg {
+  width: 17px;
+  height: 17px;
+}
+.pinSm {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+}
+.pinSm svg {
+  width: 13px;
+  height: 13px;
+}
+.pinDone {
+  opacity: 0.5;
+  filter: grayscale(0.5);
+}
+.pinTag {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--surface);
+  border: 2px solid var(--surface);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+.stay {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-md);
+  background: var(--ink);
+  color: var(--surface);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-1);
+}
+.stay svg {
+  width: 18px;
+  height: 18px;
+}
+.fav {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--gold);
+  border: 2px solid var(--gold);
+  box-shadow: var(--shadow-1);
+}
+.fav svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+.meDot {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--mode-train);
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--line-strong), var(--shadow-1);
+}
+.meDot::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  border: 2px solid var(--mode-train);
+  opacity: 0;
+  animation: mePulse 2s ease-out infinite;
+}
+@keyframes mePulse {
+  0% {
+    transform: scale(0.5);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.3);
+    opacity: 0;
+  }
+}
+.accuracy {
+  fill: var(--mode-train);
+  fill-opacity: 0.12;
+  stroke: var(--mode-train);
+  stroke-opacity: 0.5;
+  stroke-width: 1px;
+}
+
+/* ───────── 動線 ───────── */
+.line {
+  fill: none;
+  stroke-width: 4px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lineSingle {
+  stroke: var(--accent);
+  stroke-opacity: 0.6;
+}
+/* 「全部」模式的每日顏色：順序要和 mapModel.ts 的 DAY_COLORS 一致 */
+.day1 {
+  stroke: var(--accent);
+  stroke-opacity: 0.5;
+}
+.day2 {
+  stroke: var(--maple);
+  stroke-opacity: 0.5;
+}
+.day3 {
+  stroke: var(--moss);
+  stroke-opacity: 0.5;
+}
+.day4 {
+  stroke: var(--mode-tour);
+  stroke-opacity: 0.5;
+}
+.day5 {
+  stroke: var(--gold);
+  stroke-opacity: 0.55;
+}
+.day6 {
+  stroke: var(--mode-ropeway);
+  stroke-opacity: 0.5;
+}
+.day7 {
+  stroke: var(--traveler-wife);
+  stroke-opacity: 0.5;
+}
+
+/* 兵分兩路：第二條、第三條路線換色＋虛線，和第一條區分 */
+.lineTrack1 {
+  stroke: var(--maple);
+  stroke-opacity: 0.65;
+}
+.lineTrack2 {
+  stroke: var(--moss);
+  stroke-opacity: 0.65;
+}
+.lineDashed {
+  stroke-dasharray: 2 9;
+}
+.popupTrack {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--maple);
+}
+
+@media (min-width: 720px) {
+  /* 寬螢幕：日期列與收藏鈕不要橫跨整個畫面 */
+  .head {
+    max-width: 560px;
+  }
+}

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dev-dist/
+*.log
+.DS_Store
+coverage/
+# 本機開發設定（含電腦路徑），不放進公開 repo
+.claude/

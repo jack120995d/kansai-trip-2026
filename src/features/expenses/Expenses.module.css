@@ -1,0 +1,473 @@
+/* ───────── 版面 ───────── */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  min-width: 0;
+}
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.muted {
+  color: var(--ink-3);
+}
+.small {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  line-height: 1.5;
+}
+
+/* 浮動「記一筆」：sticky 放在頁面最後，捲動時貼在導覽列上方，到底時回到原位 */
+.fabWrap {
+  position: sticky;
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + var(--sp-3));
+  z-index: 40;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+.fabWrap .fab {
+  pointer-events: auto;
+  min-height: 52px;
+  padding: 0 var(--sp-5);
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-2);
+  font-weight: 700;
+}
+
+/* ───────── 摘要卡 ───────── */
+.summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.sumHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+.sumLabel {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.sumBig {
+  font-size: var(--fs-3xl);
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.sumBudget {
+  text-align: right;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.progressCaption {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.stat {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  min-width: 0;
+}
+.statLabel {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.statValue {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.over {
+  color: var(--maple);
+}
+.divider {
+  border-top: 1px solid var(--line);
+  padding-top: var(--sp-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.kv {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+}
+.kv > :first-child {
+  color: var(--ink-2);
+  min-width: 0;
+}
+.kv > :last-child {
+  text-align: right;
+  flex: none;
+  max-width: 60%;
+  overflow-wrap: anywhere;
+}
+.rateLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+/* ───────── 篩選 chip 條 ───────── */
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.strip {
+  display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 3px var(--gutter);
+  min-width: 0;
+}
+.strip::-webkit-scrollbar {
+  display: none;
+}
+/* 兩層 class 才壓得過 ui 裡 Chip / Segmented 預設的 34px / 36px，維持 44px 觸控目標 */
+.strip .tall,
+.chips .tall {
+  min-height: var(--tap);
+}
+.tallSeg [role='radio'] {
+  min-height: var(--tap);
+}
+.filterBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+/* ───────── 清單 ───────── */
+.dayGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.dayHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding-inline: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.dayHead .num {
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list > li + li {
+  border-top: 1px solid var(--line);
+}
+.row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--sp-3);
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: var(--ink);
+}
+.row:hover {
+  background: var(--surface-2);
+}
+.rowIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--ink-2);
+}
+.rowIcon svg {
+  width: 20px;
+  height: 20px;
+}
+.rowMain {
+  display: block;
+  min-width: 0;
+}
+.rowTitle {
+  display: block;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowSub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.rowSub span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.payerDot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-pill);
+  flex: none;
+}
+.rowAmt {
+  display: block;
+  text-align: right;
+}
+.rowAmtMain {
+  display: block;
+  font-weight: 600;
+}
+.rowAmtSub {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+
+/* ───────── 統計長條 ───────── */
+.statsCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.barRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.barTop {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+.barLabel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.barLabel svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--ink-3);
+}
+.barLabel span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.barVal {
+  font-weight: 600;
+  flex: none;
+}
+.barPct {
+  flex: none;
+  width: 3.4em;
+  text-align: right;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.barTrack {
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.barFill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.3s var(--ease);
+}
+.zero {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+/* ───────── 結算 ───────── */
+.person {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: var(--sp-2);
+}
+.person + .person {
+  border-top: 1px solid var(--line);
+}
+.personTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.personName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  min-width: 0;
+}
+.transfers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--line);
+}
+.transfer {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  min-height: var(--tap);
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+}
+.transferWho {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-weight: 600;
+}
+.transferWho svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+.transferAmt {
+  font-weight: 700;
+  flex: none;
+}
+.settled {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--moss-soft);
+  color: var(--moss);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+.settled svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* ───────── 快速換算 ───────── */
+.convert {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.convert input {
+  text-align: right;
+}
+
+/* ───────── 記帳表單 Sheet ───────── */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.amountRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-3);
+  align-items: end;
+}
+.amountRow input {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.groupLabel {
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.hint {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.error {
+  font-size: var(--fs-xs);
+  color: var(--maple);
+}
+.preview {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  min-height: 1.5em;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.chipDot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--surface);
+  flex: none;
+}

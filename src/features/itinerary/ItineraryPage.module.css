@@ -1,0 +1,576 @@
+/* 旅行手帳 × 車站時刻表：左側等寬字時刻欄＋縱向時間軸，右側內容卡 */
+
+.page {
+  /* 留出右下浮動按鈕的位置，避免蓋住列表最後一個按鈕 */
+  padding-bottom: 72px;
+  min-width: 0;
+}
+
+/* ───────── 日期列（黏在頂端列下方） ───────── */
+.stripWrap {
+  position: sticky;
+  top: var(--strip-top, calc(var(--top-h) + env(safe-area-inset-top, 0px)));
+  z-index: 30;
+  margin-inline: calc(var(--gutter) * -1);
+  margin-top: calc(var(--sp-4) * -1);
+  padding-block: var(--sp-2);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: saturate(1.4) blur(12px);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.strip {
+  position: relative;
+  display: flex;
+  gap: var(--sp-2);
+  padding-inline: var(--gutter);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.strip::-webkit-scrollbar {
+  display: none;
+}
+.dayBtn {
+  position: relative;
+  flex: none;
+  scroll-snap-align: center;
+  min-width: 86px;
+  min-height: var(--tap);
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+.dayBtn:hover {
+  background: var(--surface-2);
+}
+.dayDate {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.dayDate small {
+  font-family: var(--font-body);
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.dayNo {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.dayCity {
+  font-size: var(--fs-2xs);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.dayBtnActive {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.dayBtnActive:hover {
+  background: var(--accent-hover);
+}
+.dayBtnActive .dayDate,
+.dayBtnActive .dayCity {
+  color: var(--accent-ink);
+}
+.todayDot {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--maple);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.dayBtnActive .todayDot {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* ───────── 日標頭 ───────── */
+.dayHead {
+  margin-top: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.eyebrow {
+  font-size: var(--fs-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  font-weight: 600;
+}
+.dayTitle {
+  font-size: var(--fs-2xl);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.summary {
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+}
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.stay {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.stay svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  color: var(--ink-3);
+}
+.costBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.costLabel {
+  flex-basis: 100%;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.costJpy {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+}
+.costTwd {
+  font-size: var(--fs-md);
+  color: var(--ink-2);
+}
+.costRate {
+  margin-left: auto;
+  font-size: var(--fs-2xs);
+  color: var(--ink-3);
+}
+
+/* ───────── 方案／參加者切換 ───────── */
+.controls {
+  margin-top: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+/* ui 的 Segmented 預設 36px 高，這裡放大到手指好按的 44px */
+.controls [role='radio'] {
+  min-height: var(--tap);
+}
+.controlLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.variantNote {
+  margin-top: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px dashed var(--line-strong);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.variantNote strong {
+  display: block;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+/* ───────── 時間軸 ───────── */
+.timeline {
+  list-style: none;
+  margin: var(--sp-4) 0 0;
+  padding: 0;
+}
+.row,
+.legRow,
+.nowRow {
+  display: grid;
+  grid-template-columns: 52px 24px minmax(0, 1fr);
+  position: relative;
+  scroll-margin-top: calc(var(--top-h) + env(safe-area-inset-top, 0px) + 96px);
+}
+.row {
+  padding-bottom: 10px;
+}
+
+.rail {
+  position: relative;
+}
+.rail::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--line-strong);
+}
+.timeline > .row:first-child .rail::before {
+  top: 22px;
+}
+.timeline > :last-child .rail::before {
+  bottom: auto;
+  height: 22px;
+}
+.timeline > .row:last-child .rail::before {
+  height: 22px;
+}
+.dot {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  border: 3px solid var(--accent);
+  z-index: 1;
+}
+.row[data-done] .dot {
+  background: var(--moss);
+  border-color: var(--moss);
+}
+
+.timeCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-top: 12px;
+  min-width: 0;
+}
+.time {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.4;
+}
+.timeNone {
+  font-size: var(--fs-md);
+  color: var(--ink-3);
+  line-height: 1.4;
+}
+.timeEnd {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  line-height: 1.3;
+}
+.check {
+  margin: 2px 0 0 -4px;
+  width: var(--tap);
+  height: var(--tap);
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--accent-ink);
+}
+.checkBox {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--line-strong);
+  background: var(--surface);
+  transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+.checkBox svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 3;
+}
+.check:hover .checkBox {
+  border-color: var(--moss);
+}
+.check[aria-pressed='true'] .checkBox {
+  background: var(--moss);
+  border-color: var(--moss);
+}
+
+/* 項目卡 */
+.card {
+  position: relative;
+  border-radius: var(--r-lg);
+  transition: opacity 0.2s var(--ease);
+}
+.row[data-done] .card {
+  opacity: 0.58;
+}
+.row[data-done] .title {
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-3);
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--sp-3);
+  border: 0;
+  border-radius: var(--r-lg);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.main:hover {
+  background: var(--surface-2);
+}
+.main:focus-visible {
+  outline-offset: -2px;
+}
+.top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.eyebrowRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.kind svg {
+  width: 14px;
+  height: 14px;
+}
+.title {
+  display: block;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.thumb {
+  flex: none;
+  width: 72px;
+  border-radius: var(--r-md);
+}
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  background: var(--maple-soft);
+  color: var(--maple);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+.alert svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+}
+.cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cost svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ink-3);
+}
+.costDetail {
+  color: var(--ink-3);
+}
+
+/* 交通段 */
+.legRow {
+  padding-block: 0 8px;
+}
+.leg {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: 2px 0;
+  min-width: 0;
+}
+.legIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+  color: var(--accent-ink);
+}
+.legIcon svg {
+  width: 15px;
+  height: 15px;
+}
+.legText {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  font-size: var(--fs-xs);
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+.legLine {
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.legMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--sp-3);
+}
+.legNote {
+  color: var(--ink-3);
+}
+
+/* 現在 */
+.nowRow {
+  align-items: center;
+  min-height: 28px;
+  margin-block: 2px;
+}
+.nowRow .rail {
+  align-self: stretch;
+}
+.nowDot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: var(--r-pill);
+  background: var(--maple);
+  box-shadow: 0 0 0 4px var(--maple-soft);
+  z-index: 1;
+}
+.nowBody {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.nowBody::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--maple);
+}
+.nowLabel {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  background: var(--maple);
+  color: var(--accent-ink);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+/* 列表尾端與浮動按鈕 */
+.addRow {
+  margin-top: var(--sp-4);
+}
+.fab {
+  position: fixed;
+  z-index: 40;
+  right: max(var(--gutter), calc(50vw - var(--content-max) / 2 + var(--gutter)));
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 16px);
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow-2);
+  transition: transform 0.1s var(--ease), background-color 0.15s var(--ease);
+}
+.fab:hover {
+  background: var(--accent-hover);
+}
+.fab:active {
+  transform: scale(0.95);
+}
+.fab svg {
+  width: 24px;
+  height: 24px;
+}
+
+@media (min-width: 720px) {
+  .row,
+  .legRow,
+  .nowRow {
+    grid-template-columns: 64px 28px minmax(0, 1fr);
+  }
+  .dayTitle {
+    font-size: var(--fs-3xl);
+  }
+}

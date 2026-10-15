@@ -1,0 +1,132 @@
+.shell {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.topbarInner {
+  height: var(--top-h);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 0 var(--sp-2) 0 var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.brand {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+}
+.brandName {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.brandSub {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.offline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  padding: 6px var(--gutter);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+.offline svg {
+  width: 14px;
+  height: 14px;
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+  padding-block: var(--sp-4) calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + var(--sp-6));
+  min-width: 0;
+}
+/* 地圖頁要滿版 */
+.mainFull {
+  max-width: none;
+  padding-inline: 0;
+  padding-block: 0 calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+}
+
+.nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-top: 1px solid var(--line);
+}
+.navInner {
+  height: var(--nav-h);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+.navBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  position: relative;
+}
+.navBtn svg {
+  width: 22px;
+  height: 22px;
+  transition: transform 0.15s var(--ease);
+}
+.navBtnActive {
+  color: var(--accent);
+}
+.navBtnActive svg {
+  transform: translateY(-1px);
+}
+.navBtnActive::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 30%;
+  right: 30%;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--accent);
+}

@@ -1,0 +1,153 @@
+/* 設定 Sheet：一個長捲動區，每個區塊用細線分隔 */
+.body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding-block: var(--sp-5);
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.section:first-child {
+  padding-top: 0;
+}
+.section:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.title {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+.title:focus {
+  outline: none;
+}
+.hint {
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  line-height: 1.6;
+}
+.tallSeg [role='radio'] {
+  min-height: var(--tap);
+}
+.labelRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-pill);
+  flex: none;
+}
+
+/* 匯率 */
+.rateBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+.rateTop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.rateValue {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+/* 同步 */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  min-height: var(--tap);
+  padding-block: var(--sp-2);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  cursor: pointer;
+}
+.check input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+/* textarea.mono：要壓過 ui 裡 textarea.input 的 min-height 與字體 */
+.section textarea.mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  min-height: 132px;
+  word-break: break-all;
+}
+.note {
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--moss) 35%, transparent);
+  background: var(--moss-soft);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+.resultTitle {
+  font-weight: 700;
+  color: var(--moss);
+}
+.resultError {
+  border-color: color-mix(in srgb, var(--maple) 35%, transparent);
+  background: var(--maple-soft);
+}
+.resultError .resultTitle {
+  color: var(--maple);
+}
+.divider {
+  border: 0;
+  border-top: 1px dashed var(--line-strong);
+  margin: var(--sp-2) 0;
+}
+
+/* 關於 */
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+  line-height: 1.6;
+}
+.sources {
+  margin: 0;
+  padding-left: 1.2em;
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+  line-height: 1.8;
+}
