@@ -97,10 +97,12 @@ function BeforeHero() {
         </div>
       )}
 
-      <p className={s.heroNotice}>
-        <AlarmClock aria-hidden="true" />
-        12/7 晚上 23:30 前到桃園
-      </p>
+      {out?.note && (
+        <p className={s.heroNotice}>
+          <AlarmClock aria-hidden="true" />
+          {out.note}
+        </p>
+      )}
     </section>
   );
 }
@@ -199,7 +201,7 @@ function AfterHero() {
         <PartyPopper className={s.heroTitleIcon} aria-hidden="true" />
         歡迎回家
       </h1>
-      <p className={s.heroSub}>這趟京阪神之旅平安結束，花費整理在下面。</p>
+      <p className={s.heroSub}>這趟關西之旅平安結束，花費整理在下面。</p>
 
       <div className={s.afterStats}>
         <div className={s.afterStat}>
@@ -225,3 +227,4 @@ function AfterHero() {
     </section>
   );
 }
+
