@@ -59,7 +59,10 @@ export const exportBundleSchema = z.object({
   reminders: z.array(z.object({ id: z.string(), done: z.boolean() })).optional(),
   days: z.array(daySchema).optional(),
   daysUpdatedAt: z.number().optional(),
+  itineraryRevision: z.number().int().optional(),
+  variantByDay: z.record(z.string(), z.string()).optional(),
   legacyItinerary: z.object({ days: z.array(daySchema), variantByDay: z.record(z.string(), z.string()) }).optional(),
+  previousItinerary: z.object({ days: z.array(daySchema), variantByDay: z.record(z.string(), z.string()) }).optional(),
 });
 
 /** 匯出檔格式（以領域型別描述；匯入時用上面的 schema 驗證） */
@@ -72,5 +75,8 @@ export interface ExportBundle {
   reminders?: { id: string; done: boolean }[];
   days?: DayPlan[];
   daysUpdatedAt?: number;
+  itineraryRevision?: number;
+  variantByDay?: Record<string, string>;
   legacyItinerary?: { days: DayPlan[]; variantByDay: Record<string, string> };
+  previousItinerary?: { days: DayPlan[]; variantByDay: Record<string, string> };
 }

@@ -72,12 +72,15 @@ describe('distances', () => {
 describe('real seed data', () => {
   it('builds stops for every day without losing located items', () => {
     for (const d of SEED_DAYS) {
-      const items = activeItems(d, d.variants?.[0]?.id);
-      const stops = buildStops(d, items);
-      const located = items.filter((i) => i.location);
-      expect(stops.flatMap((s) => s.items).map((i) => i.id), d.id).toEqual(located.map((i) => i.id));
-      const mapped = stops.filter((s) => !s.approx);
-      expect(mapped.map((s) => s.order), d.id).toEqual(mapped.map((_, i) => i + 1));
+      for (const variantId of d.variants?.map((v) => v.id) ?? [undefined]) {
+        const items = activeItems(d, variantId);
+        const stops = buildStops(d, items);
+        const located = items.filter((i) => i.location);
+        const label = variantId ? `${d.id} ${variantId}` : d.id;
+        expect(stops.flatMap((s) => s.items).map((i) => i.id), label).toEqual(located.map((i) => i.id));
+        const mapped = stops.filter((s) => !s.approx);
+        expect(mapped.map((s) => s.order), label).toEqual(mapped.map((_, i) => i + 1));
+      }
     }
   });
 });
@@ -130,9 +133,8 @@ describe('兵分兩路 (tracks)', () => {
     expect(paths).toHaveLength(2);
     expect(paths[0].every((s) => s.track === 'all' || s.track === 'me,wife')).toBe(true);
     expect(paths[1].every((s) => s.track === 'all' || s.track === 'mom')).toBe(true);
-    const day3 = SEED_DAYS.find((d) => d.id === 'd3')!;
-    const stops3 = buildStops(day3, activeItems(day3));
-    expect(sectionPaths(buildSections(stops3))).toEqual([stops3]);
+    const shared = buildStops(day, [mk('start', 35), mk('end', 35.01)]);
+    expect(sectionPaths(buildSections(shared))).toEqual([shared]);
   });
 });
 

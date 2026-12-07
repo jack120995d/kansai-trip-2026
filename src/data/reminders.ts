@@ -5,7 +5,7 @@ export const SEED_REMINDERS: Reminder[] = [
   {
     id: 'r-flight-checkin', category: 'document', priority: 'high', due: '2026-12-07', done: false,
     title: '12/7 晚上 23:00 出門前往桃園機場 T1',
-    detail: '去程 02:30 起飛的紅眼班機，日期是 12/8 凌晨。報到資訊以訂位通知為準。',
+    detail: '去程 02:30 起飛的紅眼班機，日期是 12/8 凌晨。報到資訊以訂位通知為準。備送機現金 NT$1,000、回程接機現金 NT$1,200。',
   },
   {
     id: 'r-vjw', category: 'document', priority: 'high', done: false,
@@ -20,7 +20,7 @@ export const SEED_REMINDERS: Reminder[] = [
   {
     id: 'r-arashiyama-klook', category: 'booking', priority: 'high', due: '2026-12-11', done: false,
     title: '確認 Klook 嵐山一日遊憑證',
-    detail: '京都站八條口 09:30 出發，帶兩件大行李。確認集合點、導遊聯絡方式與大阪下車安排。',
+    detail: '京都站八條口 09:00 報到，找 Easy Go 人員，09:30 出發。帶兩件大行李，預計 19:30 於蟹道樂道頓堀東店下車。',
   },
   {
     id: 'r-baggage', category: 'booking', priority: 'normal', done: false,
@@ -69,7 +69,7 @@ export const SEED_REMINDERS: Reminder[] = [
   },
   {
     id: 'r-kix-return', category: 'onsite', priority: 'high', due: '2026-12-13', done: false,
-    title: '12/13 約 19:00 抵達關西機場 T1',
-    detail: 'GK57 23:10 起飛。先完成免稅品海關確認，再辦理托運、安檢與出境。',
+    title: '12/13 約 19:15 抵達關西機場 T1',
+    detail: 'GK57 23:10 起飛。先完成免稅品海關確認，再辦理托運、安檢與出境。備接機現金 NT$1,200。',
   },
 ];

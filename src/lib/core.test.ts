@@ -240,7 +240,7 @@ describe('wiki thumbnails', () => {
 });
 
 describe('seed itinerary integrity', () => {
-  it('covers 12/8–12/14 with unique ids and valid times', () => {
+  it('covers 12/8–12/13 with unique ids and valid times', () => {
     expect(SEED_DAYS.map((d) => d.date)).toEqual(['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']);
     const ids = SEED_DAYS.flatMap((d) => d.items.map((i) => i.id));
     expect(new Set(ids).size).toBe(ids.length);

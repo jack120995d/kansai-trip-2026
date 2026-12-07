@@ -7,15 +7,17 @@ import { DEFAULT_SETTINGS, TRAVELER_IDS } from '@/data/trip';
 import { uid } from '@/lib/id';
 import { mergeExpenses, mergeReminderDone, type MergeStats } from '@/lib/sync';
 import type { ExportBundle } from './schema';
-import { daySignature, legacyDaySignatures, legacyItemIds, legacyReminderIds } from './legacySeeds';
+import { daySignature, earlierSixDayItemIds, legacyDaySignatures, legacyItemIds, legacyReminderIds } from './legacySeeds';
 import { safeStateStorage, withDurableWrite } from './persistStorage';
 
 export const STORE_KEY = 'kansai-trip-state';
-const STORE_VERSION = 3;
+const STORE_VERSION = 4;
+const ITINERARY_REVISION = 4;
 const partialize = (s: TripState): PersistedState => ({
   days: s.days,
   daysUpdatedAt: s.daysUpdatedAt,
   legacyItinerary: s.legacyItinerary,
+  previousItinerary: s.previousItinerary,
   variantByDay: s.variantByDay,
   expenses: s.expenses,
   reminders: s.reminders,
@@ -30,6 +32,7 @@ export interface PersistedState {
   /** 行程最後修改時間：匯入時判斷哪邊比較新 */
   daysUpdatedAt: number;
   legacyItinerary?: { days: DayPlan[]; variantByDay: Record<string, string> };
+  previousItinerary?: { days: DayPlan[]; variantByDay: Record<string, string> };
   /** 有二選一方案的日子目前選哪個 */
   variantByDay: Record<string, string>;
   expenses: Expense[];
@@ -100,6 +103,7 @@ function initialState(): PersistedState {
     days: clone(SEED_DAYS),
     daysUpdatedAt: 0,
     legacyItinerary: undefined,
+    previousItinerary: undefined,
     variantByDay: {},
     expenses: [],
     reminders: clone(SEED_REMINDERS),
@@ -110,28 +114,41 @@ function initialState(): PersistedState {
   };
 }
 
-export function migrateLegacyTrip(persisted: unknown): PersistedState {
+function applyFinalPlan(priorDays: DayPlan[]): DayPlan[] {
+  return clone(SEED_DAYS).map((day) => {
+    const previous = priorDays.find((entry) => entry.date === day.date);
+    if (!previous) return day;
+    const currentIds = new Set(day.items.map((item) => item.id));
+    const customItems = previous.items.filter((item) =>
+      !legacyItemIds.has(item.id) && !earlierSixDayItemIds.has(item.id) && !currentIds.has(item.id));
+    for (const item of customItems) {
+      const time = item.time;
+      const next = time ? day.items.findIndex((candidate) => candidate.time && candidate.time > time) : -1;
+      day.items.splice(next < 0 ? day.items.length : next, 0, { ...item, variant: undefined });
+    }
+    return day;
+  });
+}
+
+export function migrateLegacyTrip(persisted: unknown, version = 1): PersistedState {
   const base = initialState();
   const p = (persisted ?? {}) as Partial<PersistedState>;
-  const editedDays = Array.isArray(p.days)
-    ? p.days.filter((day) => legacyDaySignatures[day.id] !== daySignature(day))
-    : [];
-  const edits = new Map(editedDays.map((day) => [day.date, day]));
+  const priorDays = Array.isArray(p.days) ? p.days : [];
+  const priorVariants = p.variantByDay ?? {};
+  const archive = priorDays.length && (
+    p.daysUpdatedAt || Object.keys(priorVariants).length ||
+    (version < 2 && priorDays.some((day) => legacyDaySignatures[day.id] !== daySignature(day)))
+  ) ? { days: priorDays, variantByDay: priorVariants } : undefined;
   const oldReminders = Array.isArray(p.reminders) ? p.reminders : [];
   const remindersById = new Map(oldReminders.map((r) => [r.id, r]));
   return {
     ...base,
     ...p,
     settings: { ...base.settings, ...(p.settings ?? {}) },
-    days: base.days.map((day) => ({
-      ...day,
-      items: [...day.items, ...(edits.get(day.date)?.items ?? [])
-        .filter((item) => !legacyItemIds.has(item.id) && !day.items.some((seed) => seed.id === item.id))],
-    })),
+    days: applyFinalPlan(priorDays),
     variantByDay: {},
-    legacyItinerary: p.legacyItinerary ?? (p.days && (editedDays.length || Object.keys(p.variantByDay ?? {}).length)
-      ? { days: p.days, variantByDay: p.variantByDay ?? {} }
-      : undefined),
+    legacyItinerary: p.legacyItinerary ?? (version < 2 ? archive : undefined),
+    previousItinerary: p.previousItinerary ?? (version >= 2 ? archive : undefined),
     expenses: Array.isArray(p.expenses) ? p.expenses : [],
     reminders: [
       ...base.reminders
@@ -139,50 +156,6 @@ export function migrateLegacyTrip(persisted: unknown): PersistedState {
         .map((r) => ({ ...r, done: remindersById.get(r.id)?.done ?? r.done })),
       ...oldReminders.filter((r) => !legacyReminderIds.has(r.id) && !base.reminders.some((seed) => seed.id === r.id)),
     ],
-  };
-}
-
-const firstSixDayTimes: Record<string, string> = {
-  'd3-shimogamo': '09:45', 'd3-gyoen': '11:15', 'd3-lunch': '12:30',
-  'd3-kitano': '14:00', 'd3-kinkaku': '15:15', 'd4-checkout': '08:45',
-  'd4-10': '20:00', 'd4-dinner': '20:30', 'd6-checkout': '09:30',
-  'd6-shopping': '10:30', 'd6-bags': '17:30', 'd6-nankai': '18:15',
-};
-
-function updateFirstSixDayPlan(days: DayPlan[], preserveEdits: boolean): DayPlan[] {
-  if (!preserveEdits) return clone(SEED_DAYS);
-  return days.map((day) => {
-    const seed = SEED_DAYS.find((candidate) => candidate.date === day.date);
-    if (!seed) return day;
-    const existingIds = new Set(day.items.map((item) => item.id));
-    const items = day.items.map((item) => {
-      const revised = seed.items.find((candidate) => candidate.id === item.id);
-      if (!revised || firstSixDayTimes[item.id] !== item.time || !item.time) return item;
-      return {
-        ...item,
-        time: revised.time,
-        endTime: item.id === 'd3-shimogamo' && item.endTime === '11:00' ? revised.endTime : item.endTime,
-      };
-    });
-    for (const item of seed.items) {
-      if (existingIds.has(item.id) || !item.time || !/^(d3-(departure|hotel)|d4-report|d5-(departure|lunch|option)|d6-(kuromon|lunch|yasaka|dinner))$/.test(item.id)) continue;
-      const time = item.time;
-      const next = items.findIndex((candidate) => candidate.time && candidate.time > time);
-      items.splice(next < 0 ? items.length : next, 0, clone(item));
-    }
-    return { ...day, items };
-  });
-}
-
-function migrateFirstSixDayTrip(persisted: unknown): PersistedState {
-  const p = (persisted ?? {}) as Partial<PersistedState>;
-  if (!Array.isArray(p.days) || p.days.some((day) => day.date === '2026-12-14')) {
-    return migrateLegacyTrip(persisted);
-  }
-  return {
-    ...initialState(),
-    ...p,
-    days: updateFirstSixDayPlan(p.days, Boolean(p.daysUpdatedAt)),
   };
 }
 
@@ -357,7 +330,10 @@ export const useTripStore = create<TripState>()(
           reminders: s.reminders.map((r) => ({ id: r.id, done: r.done })),
           days: s.days,
           daysUpdatedAt: s.daysUpdatedAt,
+          itineraryRevision: ITINERARY_REVISION,
+          variantByDay: s.variantByDay,
           legacyItinerary: s.legacyItinerary,
+          previousItinerary: s.previousItinerary,
         };
       },
 
@@ -384,8 +360,17 @@ export const useTripStore = create<TripState>()(
         let itineraryReplaced = false;
         const patch: Partial<PersistedState> = { expenses: merged, reminders };
         if (b.legacyItinerary && !s.legacyItinerary) patch.legacyItinerary = b.legacyItinerary as unknown as PersistedState['legacyItinerary'];
+        if (b.previousItinerary && !s.previousItinerary) patch.previousItinerary = b.previousItinerary as unknown as PersistedState['previousItinerary'];
         if (opts.includeItinerary && b.days && (b.daysUpdatedAt ?? 0) > s.daysUpdatedAt) {
-          patch.days = b.days as unknown as DayPlan[];
+          const importedDays = b.days as unknown as DayPlan[];
+          if (b.itineraryRevision === ITINERARY_REVISION) {
+            patch.days = importedDays;
+            patch.variantByDay = b.variantByDay ?? {};
+          } else {
+            patch.days = applyFinalPlan(importedDays);
+            patch.variantByDay = {};
+            patch.previousItinerary ??= s.previousItinerary ?? { days: importedDays, variantByDay: b.variantByDay ?? {} };
+          }
           patch.daysUpdatedAt = b.daysUpdatedAt;
           itineraryReplaced = true;
         }
@@ -410,7 +395,7 @@ export const useTripStore = create<TripState>()(
       partialize,
       migrate: (persisted, version) => {
         if (version >= STORE_VERSION) throw new Error('Unsupported trip storage version');
-        return version === 2 ? migrateFirstSixDayTrip(persisted) : migrateLegacyTrip(persisted);
+        return migrateLegacyTrip(persisted, version);
       },
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<PersistedState>;
