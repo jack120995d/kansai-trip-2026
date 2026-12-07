@@ -11,6 +11,39 @@ const historic: Expense = {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('trip persistence', () => {
+  it('brings the final schedule to phones that installed the first six-day release', async () => {
+    const lastDay = SEED_DAYS[5];
+    const missing = new Set(['d6-kuromon', 'd6-lunch', 'd6-yasaka', 'd6-dinner']);
+    const items = lastDay.items.filter((item) => !missing.has(item.id)).map((item) => {
+      if (item.id === 'd6-checkout') return { ...item, time: '09:30', done: true };
+      if (item.id === 'd6-bags') return { ...item, time: '17:20', description: '使用者另約領行李時間' };
+      if (item.id === 'd6-nankai') return { ...item, time: '18:15' };
+      return item;
+    });
+    let raw = JSON.stringify({
+      version: 2,
+      state: {
+        days: [...SEED_DAYS.slice(0, 5), { ...lastDay, items, notes: '自訂備忘' }],
+        daysUpdatedAt: 5,
+        expenses: [historic],
+      },
+    });
+    vi.stubGlobal('window', { localStorage: {
+      getItem: () => raw,
+      setItem: (_name: string, value: string) => { raw = value; },
+    } });
+    await useTripStore.persist.rehydrate();
+    const { days, expenses } = useTripStore.getState();
+    expect(expenses).toEqual([historic]);
+    const updated = days[5];
+    expect(updated.notes).toBe('自訂備忘');
+    expect(updated.items.map(({ id }) => id)).toEqual(lastDay.items.map(({ id }) => id));
+    expect(updated.items.find(({ id }) => id === 'd6-checkout')).toMatchObject({ time: '10:00', done: true });
+    expect(updated.items.find(({ id }) => id === 'd6-nankai')).toMatchObject({ time: '18:00' });
+    expect(updated.items.find(({ id }) => id === 'd6-bags')).toMatchObject({ time: '17:20', description: '使用者另約領行李時間' });
+    expect(JSON.parse(raw).version).toBe(3);
+  });
+
   it.each([1, undefined])('loads the old ledger (version %s) even when storage is full', async (version) => {
     const day = {
       ...SEED_DAYS[0],

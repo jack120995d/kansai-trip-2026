@@ -11,7 +11,7 @@ import { daySignature, legacyDaySignatures, legacyItemIds, legacyReminderIds } f
 import { safeStateStorage, withDurableWrite } from './persistStorage';
 
 export const STORE_KEY = 'kansai-trip-state';
-const STORE_VERSION = 2;
+const STORE_VERSION = 3;
 const partialize = (s: TripState): PersistedState => ({
   days: s.days,
   daysUpdatedAt: s.daysUpdatedAt,
@@ -139,6 +139,50 @@ export function migrateLegacyTrip(persisted: unknown): PersistedState {
         .map((r) => ({ ...r, done: remindersById.get(r.id)?.done ?? r.done })),
       ...oldReminders.filter((r) => !legacyReminderIds.has(r.id) && !base.reminders.some((seed) => seed.id === r.id)),
     ],
+  };
+}
+
+const firstSixDayTimes: Record<string, string> = {
+  'd3-shimogamo': '09:45', 'd3-gyoen': '11:15', 'd3-lunch': '12:30',
+  'd3-kitano': '14:00', 'd3-kinkaku': '15:15', 'd4-checkout': '08:45',
+  'd4-10': '20:00', 'd4-dinner': '20:30', 'd6-checkout': '09:30',
+  'd6-shopping': '10:30', 'd6-bags': '17:30', 'd6-nankai': '18:15',
+};
+
+function updateFirstSixDayPlan(days: DayPlan[], preserveEdits: boolean): DayPlan[] {
+  if (!preserveEdits) return clone(SEED_DAYS);
+  return days.map((day) => {
+    const seed = SEED_DAYS.find((candidate) => candidate.date === day.date);
+    if (!seed) return day;
+    const existingIds = new Set(day.items.map((item) => item.id));
+    const items = day.items.map((item) => {
+      const revised = seed.items.find((candidate) => candidate.id === item.id);
+      if (!revised || firstSixDayTimes[item.id] !== item.time || !item.time) return item;
+      return {
+        ...item,
+        time: revised.time,
+        endTime: item.id === 'd3-shimogamo' && item.endTime === '11:00' ? revised.endTime : item.endTime,
+      };
+    });
+    for (const item of seed.items) {
+      if (existingIds.has(item.id) || !item.time || !/^(d3-(departure|hotel)|d4-report|d5-(departure|lunch|option)|d6-(kuromon|lunch|yasaka|dinner))$/.test(item.id)) continue;
+      const time = item.time;
+      const next = items.findIndex((candidate) => candidate.time && candidate.time > time);
+      items.splice(next < 0 ? items.length : next, 0, clone(item));
+    }
+    return { ...day, items };
+  });
+}
+
+function migrateFirstSixDayTrip(persisted: unknown): PersistedState {
+  const p = (persisted ?? {}) as Partial<PersistedState>;
+  if (!Array.isArray(p.days) || p.days.some((day) => day.date === '2026-12-14')) {
+    return migrateLegacyTrip(persisted);
+  }
+  return {
+    ...initialState(),
+    ...p,
+    days: updateFirstSixDayPlan(p.days, Boolean(p.daysUpdatedAt)),
   };
 }
 
@@ -366,7 +410,7 @@ export const useTripStore = create<TripState>()(
       partialize,
       migrate: (persisted, version) => {
         if (version >= STORE_VERSION) throw new Error('Unsupported trip storage version');
-        return migrateLegacyTrip(persisted);
+        return version === 2 ? migrateFirstSixDayTrip(persisted) : migrateLegacyTrip(persisted);
       },
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<PersistedState>;
