@@ -146,7 +146,7 @@ export function PlaceDetailSheet({
               <span>{RAW_FOOD_ALERT}。行程項目會自動加上這則提醒。</span>
             </p>
           )}
-          {splitRoutes && <p className={s.hint}>這天有兵分兩路，新增的項目預設三人都參加，可到行程頁調整參加者。</p>}
+          {splitRoutes && <p className={s.hint}>這天有兵分兩路，新增的項目預設一起參加，可到行程頁調整參加者。</p>}
           {hasVariants && <p className={s.hint}>這天有方案切換，新增的項目兩個方案都會顯示。</p>}
         </div>
       </Sheet>

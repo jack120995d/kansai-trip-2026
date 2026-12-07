@@ -1,10 +1,10 @@
 import { useMemo, type ReactNode, type Ref } from 'react';
 import { BedDouble, Check, ChevronUp, Footprints, MapPinOff, Navigation, Route, Waypoints, X } from 'lucide-react';
-import type { DayPlan } from '@/types';
+import type { DayPlan, ItineraryItem } from '@/types';
 import { dateLabel, formatDuration, timeRange } from '@/lib/date';
 import { directionsUrl, multiStopUrl, travelModeFor } from '@/lib/maps';
 import { Badge, Button, EmptyState, KIND_META } from '@/ui';
-import { KIND_COLOR, buildSections, dayColor, formatKm, legBetween, sectionKm, totalKm, type Section, type Stop } from './mapModel';
+import { KIND_COLOR, buildSections, canWalkWholeDay, dayColor, formatKm, legBetween, sectionKm, totalKm, type Section, type Stop } from './mapModel';
 import s from './StopPanel.module.css';
 
 export interface DayGroup {
@@ -29,6 +29,7 @@ interface Props {
   day?: DayPlan;
   variantLabel?: string;
   stops: Stop[];
+  items: ItineraryItem[];
   groups: DayGroup[];
   /** 兵分兩路的路線名稱，例如「媽媽」「我和太太」 */
   trackName(key: string): string;
@@ -40,7 +41,7 @@ interface Props {
   onCancelOpt(): void;
 }
 
-const MAX_WAYPOINT_STOPS = 11; // maps.ts 的 multiStopUrl：起點＋9 個途經點＋終點
+const MAX_MOBILE_WALK_STOPS = 5; // 行動版 Google 地圖最多支援 3 個途經點
 /** 超過這個直線距離就不顯示步行時間，改提醒搭車（5 小時的步行估算沒有參考價值） */
 const MAX_WALK_KM = 3;
 
@@ -52,14 +53,16 @@ export function StopPanel(p: Props) {
   const km = totalKm(p.stops);
   const mappedStops = p.stops.filter((st) => !st.approx); // 位置未定的站不放進 Google 地圖路線
   const approxCount = p.stops.length - mappedStops.length;
-  const routeUrl = !isAll && !split && mappedStops.length >= 2 ? multiStopUrl(mappedStops.map((st) => st.location), 'walking') : null;
+  const routeUrl = !isAll && !split && p.stops.length <= MAX_MOBILE_WALK_STOPS && canWalkWholeDay(p.items, p.stops)
+    ? multiStopUrl(mappedStops.map((st) => st.location), 'walking')
+    : null;
 
   const title = isAll ? `全部 ${p.groups.length} 天` : p.day ? `Day ${p.day.dayNumber}・${p.day.title}` : '行程';
   const dist = split ? '兵分兩路' : `全程 ${formatKm(km)} km`;
   const meta = isAll
     ? `共 ${p.groups.reduce((n, g) => n + g.stops.length, 0)} 站`
     : `${p.stops.length} 站・${dist}${approxCount ? `・${approxCount} 站位置未定` : ''}${p.variantLabel ? `・${p.variantLabel}` : ''}`;
-  const routeHint = isAll ? '請先選擇某一天' : split ? '兵分兩路的日子，請用每一站的「導航」' : '至少要有 2 個站點';
+  const routeHint = isAll ? '請先選擇某一天' : '請用各站的「導航」分段前往';
 
   return (
     <section ref={p.panelRef} className={[s.panel, p.docked && s.docked].filter(Boolean).join(' ')} aria-label="站點清單">
@@ -84,12 +87,12 @@ export function StopPanel(p: Props) {
             {routeUrl ? (
               <a className={s.routeLink} href={routeUrl} target="_blank" rel="noreferrer">
                 <Route aria-hidden="true" />
-                整天路線
+                整天步行路線
               </a>
             ) : (
               <button type="button" className={s.routeLink} disabled title={routeHint}>
                 <Route aria-hidden="true" />
-                整天路線
+                整天步行路線
               </button>
             )}
             <Button
@@ -101,9 +104,8 @@ export function StopPanel(p: Props) {
               優化動線
             </Button>
           </div>
-          {split && !isAll && <p className={s.note}>這天兵分兩路，路線與距離分開計算；整天路線無法合併，請用每一站的「導航」。</p>}
-          {!isAll && !split && mappedStops.length > MAX_WAYPOINT_STOPS && (
-            <p className={s.note}>站點超過 {MAX_WAYPOINT_STOPS} 個，Google 地圖的整天路線只帶入起點、終點與前 9 個途經點。</p>
+          {!isAll && !routeUrl && (
+            <p className={s.note}>請用各站的「導航」分段前往。整天步行路線適用於位置已確認的短程行程，最多帶入 5 站。</p>
           )}
 
           {p.opt && <OptCard opt={p.opt} onApply={p.onApplyOpt} onCancel={p.onCancelOpt} />}
@@ -196,6 +198,7 @@ function rowsOf(sec: Section, onPick: (stop: Stop) => void): ReactNode[] {
 
 function StopRow({ stop, prev, onPick }: { stop: Stop; prev?: Stop; onPick(stop: Stop): void }) {
   const leg = prev && !stop.approx ? legBetween(prev.location, stop.location) : null;
+  const transport = stop.items[0].transport;
   const Icon = KIND_META[stop.kind].Icon;
   const when = timeRange(stop.time, stop.endTime);
   return (
@@ -203,7 +206,9 @@ function StopRow({ stop, prev, onPick }: { stop: Stop; prev?: Stop; onPick(stop:
       {leg && (
         <div className={`${s.leg} num`}>
           <Footprints aria-hidden="true" />
-          {formatKm(leg.km)} km・{leg.km <= MAX_WALK_KM ? `步行約 ${formatDuration(leg.walkMin)}` : '距離較遠，建議搭車'}
+          {formatKm(leg.km)} km・{transport && transport.mode !== 'walk'
+            ? (transport.line ?? '依行程交通方式')
+            : leg.km <= MAX_WALK_KM ? `步行約 ${formatDuration(leg.walkMin)}` : '距離較遠，建議搭車'}
         </div>
       )}
       <div className={[s.item, stop.done && s.itemDone].filter(Boolean).join(' ')}>

@@ -26,7 +26,7 @@ export function BudgetCard() {
             <span className={cx('num', s.budgetSpent)}>{formatTWD(sp.spentTWD)}</span>
           </span>
           <span className={s.budgetCap}>
-            <span className={s.budgetLabel}>三人預算</span>
+            <span className={s.budgetLabel}>兩人預算</span>
             <span className={cx('num', s.budgetTotal)}>{formatTWD(sp.budgetTWD)}</span>
           </span>
         </span>

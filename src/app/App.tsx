@@ -6,6 +6,7 @@ import { useOnline } from '@/lib/hooks';
 import { ErrorBoundary, IconButton, Toaster } from '@/ui';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { useHashSync, usePersistErrorToast, useRateRefresher, useThemeEffect } from './effects';
+import { useOfflineStatus } from './pwa';
 import s from './App.module.css';
 
 // 首頁（總覽）直接載入；其他分頁與面板切過去才載入，縮小首次開啟的程式包。
@@ -22,7 +23,7 @@ function PageFallback() {
 }
 
 const NAV: { id: TabId; label: string; Icon: LucideIcon; sub: string }[] = [
-  { id: 'home', label: '總覽', Icon: House, sub: '12/8–12/14・京阪神' },
+  { id: 'home', label: '總覽', Icon: House, sub: '12/8–12/13・京都、宇治、大阪' },
   { id: 'plan', label: '行程', Icon: CalendarDays, sub: '每日行程' },
   { id: 'map', label: '地圖', Icon: MapIcon, sub: '地圖與導航' },
   { id: 'explore', label: '探索', Icon: Compass, sub: '景點・美食・購物' },
@@ -57,6 +58,7 @@ export function App() {
   const searchOpen = useUI((st) => st.searchOpen);
   const settingsOpen = useUI((st) => st.settingsOpen);
   const online = useOnline();
+  const offlineStatus = useOfflineStatus();
   const current = NAV.find((n) => n.id === tab) ?? NAV[0];
 
   return (
@@ -70,12 +72,23 @@ export function App() {
           <IconButton label="搜尋行程與景點" icon={<Search />} onClick={() => setSearchOpen(true)} />
           <IconButton label="設定與資料同步" icon={<Settings />} onClick={() => setSettingsOpen(true)} />
         </div>
-        {!online && (
+        {offlineStatus === 'failed' ? (
+          <div className={s.offline} role="alert">
+            <WifiOff aria-hidden="true" />
+            離線快取未就緒。請在連線時重新開啟頁面。
+          </div>
+        ) : !online ? (
           <div className={s.offline} role="status">
             <WifiOff aria-hidden="true" />
-            離線中：行程與記帳照常可用，天氣、匯率、照片會顯示上次的資料
+            {offlineStatus === 'ready'
+              ? '離線中 · 行程與記帳可用。圖磚與照片僅限已快取內容。'
+              : '離線中 · 離線快取尚未就緒。'}
           </div>
-        )}
+        ) : offlineStatus !== 'disabled' ? (
+          <div className={s.cacheStatus} role="status">
+            {offlineStatus === 'ready' ? '離線就緒' : '準備離線快取…'}
+          </div>
+        ) : null}
       </header>
 
       <main className={[s.main, tab === 'map' && s.mainFull].filter(Boolean).join(' ')} id="main">

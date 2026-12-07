@@ -53,7 +53,7 @@ export function KoyoCard({ result, planned, onAdd }: { result: KoyoResult; plann
       </div>
 
       <p className={s.daysCount}>
-        <span className="num">{viewableDays}</span> / <span className="num">{days.length}</span> 天可賞
+        例年推估 <span className="num">{viewableDays}</span> / <span className="num">{days.length}</span> 天可賞
       </p>
       <ul className={s.cells} aria-label="逐日狀態">
         {days.map((d) => {
@@ -101,7 +101,7 @@ export function KoyoCard({ result, planned, onAdd }: { result: KoyoResult; plann
         </Button>
         <a className={`${s.linkBtn} ${s.actionWide}`} href={tenkiUrl(spot.pref)} target="_blank" rel="noopener noreferrer">
           <ExternalLink aria-hidden="true" />
-          tenki.jp 即時情報
+          外部情報・tenki.jp 紅葉現況
           <span className="visually-hidden">（另開新視窗）</span>
         </a>
       </div>

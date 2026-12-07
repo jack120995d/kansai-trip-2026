@@ -58,6 +58,14 @@
 .offline svg {
   width: 14px;
   height: 14px;
+  flex: none;
+}
+
+.cacheStatus {
+  padding: 2px var(--gutter) 4px;
+  text-align: center;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
 }
 
 .main {

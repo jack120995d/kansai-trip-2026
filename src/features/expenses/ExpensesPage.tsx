@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Plus, Wallet } from 'lucide-react';
 import type { Expense, ExpenseCategory, TravelerId } from '@/types';
-import { TRAVELER_IDS, TRIP } from '@/data/trip';
+import { TRIP } from '@/data/trip';
 import { dateLabel } from '@/lib/date';
 import { formatMoney, formatTWD } from '@/lib/money';
 import { useTripStore } from '@/store/useTripStore';
@@ -22,6 +22,7 @@ import {
   sharersOf,
   summarize,
   totalTWD,
+  EXPENSE_TRAVELER_IDS,
 } from './stats';
 import s from './Expenses.module.css';
 
@@ -56,7 +57,7 @@ export function ExpensesPage() {
             <div className={`${s.sumBudget} num`}>
               預算 {formatTWD(sum.budgetTWD)}
               <br />
-              <span className={s.muted}>三人合計</span>
+              <span className={s.muted}>兩人合計</span>
             </div>
           </div>
 
@@ -180,7 +181,7 @@ function ExpenseList({ expenses, rate, onOpen }: { expenses: Expense[]; rate: nu
           <Chip className={s.tall} selected={payer === 'all'} onClick={() => setPayer('all')}>
             所有付款人
           </Chip>
-          {TRAVELER_IDS.map((id) => (
+          {EXPENSE_TRAVELER_IDS.map((id) => (
             <Chip
               key={id}
               className={s.tall}
@@ -246,7 +247,7 @@ function ExpenseRow({ expense: e, rate, onOpen }: { expense: Expense; rate: numb
   const { label, Icon } = EXPENSE_CATEGORY_META[e.category];
   const sharers = sharersOf(e);
   const title = e.note?.trim() || label;
-  const splitText = sharers.length === TRAVELER_IDS.length ? '' : `・${sharers.map(nameOf).join('、')}分攤`;
+  const splitText = sharers.length === EXPENSE_TRAVELER_IDS.length ? '' : `・${sharers.map(nameOf).join('、')}分攤`;
   return (
     <button type="button" className={s.row} onClick={() => onOpen(e)} aria-label={`編輯：${title}，${formatMoney(e.amount, e.currency)}`}>
       <span className={s.rowIcon} aria-hidden="true">

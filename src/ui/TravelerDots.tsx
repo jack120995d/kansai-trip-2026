@@ -7,7 +7,7 @@ import s from './ui.module.css';
 export function TravelerDots({ ids, showLabel = false, hideIfAll = false }: { ids?: TravelerId[]; showLabel?: boolean; hideIfAll?: boolean }) {
   const nameOf = useTravelerName();
   const list = ids && ids.length ? ids : TRAVELER_IDS;
-  if (hideIfAll && list.length === TRAVELER_IDS.length) return null;
+  if (hideIfAll && TRAVELER_IDS.every((id) => list.includes(id))) return null;
   const label = list.map(nameOf).join('、');
   return (
     <span className={s.dots} aria-label={`參加者：${label}`}>

@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import type { Expense, TravelerId } from '@/types';
-import { TRAVELER_IDS } from '@/data/trip';
+
 import { formatTWD } from '@/lib/money';
 import { useTravelerName } from '@/store/selectors';
 import { Badge, Card, EXPENSE_CATEGORY_META, Segmented, SectionHeader } from '@/ui';
-import { byCategory, byDate, byPayer, computeSettlement } from './stats';
+import { byCategory, byDate, byPayer, computeSettlement, EXPENSE_TRAVELER_IDS } from './stats';
 import s from './Expenses.module.css';
 
 function pctText(p: number): string {
@@ -121,7 +121,7 @@ export function SettlementCard({ expenses, rate }: { expenses: Expense[]; rate: 
       <SectionHeader eyebrow="Settle up" title="分帳結算" />
       <Card className={s.block}>
         <div>
-          {TRAVELER_IDS.map((id: TravelerId) => {
+          {EXPENSE_TRAVELER_IDS.map((id: TravelerId) => {
             const net = st.net[id];
             return (
               <div key={id} className={s.person}>

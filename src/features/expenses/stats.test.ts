@@ -92,15 +92,15 @@ describe('deleted tombstones are ignored everywhere', () => {
 });
 
 describe('date buckets', () => {
-  it('puts dates before 12/8 into pre-trip and after 12/14 into post-trip', () => {
+  it('puts dates before 12/8 into pre-trip and after 12/13 into post-trip', () => {
     expect(dateBucketKind('2026-12-07')).toBe('pre');
     expect(dateBucketKind('2026-10-01')).toBe('pre');
     expect(dateBucketKind('2026-12-08')).toBe('day');
-    expect(dateBucketKind('2026-12-14')).toBe('day');
-    expect(dateBucketKind('2026-12-15')).toBe('post');
+    expect(dateBucketKind('2026-12-13')).toBe('day');
+    expect(dateBucketKind('2026-12-14')).toBe('post');
   });
 
-  it('lists pre-trip only when it has spending, always lists the 7 trip days', () => {
+  it('lists pre-trip only when it has spending, always lists the 6 trip days', () => {
     const none = byDate([], RATE);
     expect(none.map((b) => b.label)).toEqual([
       '12/8（二）',
@@ -109,7 +109,6 @@ describe('date buckets', () => {
       '12/11（五）',
       '12/12（六）',
       '12/13（日）',
-      '12/14（一）',
     ]);
 
     const list = [
@@ -123,7 +122,7 @@ describe('date buckets', () => {
     expect(buckets[0].twd).toBeCloseTo(4000, 6);
     expect(buckets[1]).toMatchObject({ date: '2026-12-08', count: 2, twd: 3500 });
     expect(buckets.at(-1)).toMatchObject({ kind: 'post', label: '行程後', count: 1, twd: 100 });
-    expect(buckets).toHaveLength(9);
+    expect(buckets).toHaveLength(8);
   });
 
   it('maps a date to the itinerary day id', () => {
@@ -245,14 +244,10 @@ describe('list grouping and filtering', () => {
 });
 
 describe('itinerary estimate', () => {
-  it('treats the first variant as the default and sums every day', () => {
+  it('sums every day in the current six-day plan', () => {
     const base = estimatedTotalJPY(SEED_DAYS, {});
     expect(base).toBeGreaterThan(0);
     expect(base).toBe(SEED_DAYS.reduce((s, d) => s + dayCostJPY(d), 0));
-    const withVariants = SEED_DAYS.find((d) => d.variants?.length);
-    expect(withVariants).toBeDefined();
-    const first = withVariants?.variants?.[0].id ?? '';
-    expect(estimatedTotalJPY(SEED_DAYS, { [withVariants?.id ?? '']: first })).toBe(base);
   });
 
   it('changes when another variant is chosen', () => {

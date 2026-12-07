@@ -11,22 +11,21 @@ describe('KoyoPlanner (server render)', () => {
 
   it('renders the query area with the trip dates and region chips', () => {
     expect(html).toContain('value="2026-12-08"');
-    expect(html).toContain('value="2026-12-14"');
+    expect(html).toContain('value="2026-12-13"');
     expect(html).toContain('用我的行程日期');
     for (const label of ['全部關西', '京都', '大阪', '奈良', '兵庫', '滋賀', '長輩輕鬆', '夜間點燈']) expect(html).toContain(label);
   });
 
   it('shows the disclaimer and the kokoto link for the whole region', () => {
-    expect(html).toContain('例年見頃');
-    expect(html).toContain('近年偏晚');
-    expect(html).toContain('在 kokoto 看三家即時預測');
-    expect(html).toContain('https://kokoto.pages.dev/plan/?start=2026-12-08&amp;end=2026-12-14&amp;kind=koyo');
+    expect(html).toContain('例年推估');
+    expect(html).toContain('外部情報・kokoto 今年預報');
+    expect(html).toContain('https://kokoto.pages.dev/plan/?start=2026-12-08&amp;end=2026-12-13&amp;kind=koyo');
     expect(html).not.toContain('&amp;pref=');
   });
 
   it('renders the summary, best date, day bars and result cards', () => {
-    expect(html).toContain('個景點在這段期間看得到紅葉');
-    expect(html).toContain('最佳日期：12/8（二）');
+    expect(html).toContain('個景點可賞紅葉');
+    expect(html).toContain('例年推估最佳日期：12/8（二）');
     expect(html).toContain('aria-label="每天正值見頃的景點數"');
     expect(html).toContain('下鴨神社・糺之森');
     expect(html).toContain('aria-label="逐日狀態"');
@@ -36,7 +35,7 @@ describe('KoyoPlanner (server render)', () => {
     expect(html).toContain('加入行程');
   });
 
-  it('suggests the better window because 12/8–12/14 is mostly past peak', () => {
+  it('suggests the better window because 12/8–12/13 is mostly past peak', () => {
     expect(html).toContain('最多景點見頃的時段');
     expect(html).toContain('改查這段日期');
   });

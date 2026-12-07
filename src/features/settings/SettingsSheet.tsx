@@ -92,7 +92,7 @@ function BudgetSection() {
       </h3>
       <Field
         label="每人預算（新台幣）"
-        hint={`三人合計 ${formatTWD(budget * TRAVELER_IDS.length)}，記帳頁的預算進度會用這個數字`}
+        hint={`兩人合計 ${formatTWD(budget * TRAVELER_IDS.length)}，記帳頁的預算進度會用這個數字`}
         error={error}
       >
         {(p) => (

@@ -41,25 +41,9 @@ export function ItemFormSheet({ target, onClose }: { target: FormTarget | null; 
   const base = target?.mode === 'edit' && day ? day.items.find((it) => it.id === target.itemId) : undefined;
   const open = !!target && !!day && (target.mode === 'add' || !!base);
 
-  return (
-    <Sheet
-      open={open}
-      onClose={() => onClose(false)}
-      title={target?.mode === 'edit' ? '編輯行程項目' : '新增行程項目'}
-      footer={
-        <>
-          <Button variant="ghost" onClick={() => onClose(false)}>
-            取消
-          </Button>
-          <Button variant="primary" type="submit" form={FORM_ID}>
-            {target?.mode === 'edit' ? '儲存' : '加入行程'}
-          </Button>
-        </>
-      }
-    >
-      {target && day && open && <FormBody target={target} dayId={day.id} onDone={onClose} />}
-    </Sheet>
-  );
+  return target && day && open ? (
+    <FormBody key={JSON.stringify(target)} target={target} dayId={day.id} onDone={onClose} />
+  ) : null;
 }
 
 function FormBody({ target, dayId, onDone }: { target: FormTarget; dayId: string; onDone: (saved: boolean) => void }) {
@@ -67,12 +51,13 @@ function FormBody({ target, dayId, onDone }: { target: FormTarget; dayId: string
   const base = target.mode === 'edit' ? day?.items.find((it) => it.id === target.itemId) : undefined;
   const nameOf = useTravelerName();
 
-  const [values, setValues] = useState<ItemFormValues>(() => {
+  const [initialValues] = useState<ItemFormValues>(() => {
     if (base) return formFromItem(base);
     // 新增時預設放進目前顯示的方案，這樣加完馬上看得到
     const variantId = useTripStore.getState().variantByDay[dayId] ?? day?.variants?.[0]?.id ?? '';
     return emptyForm({ variant: variantId });
   });
+  const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState<ItemFormErrors>({});
 
   if (!day) return null;
@@ -118,12 +103,27 @@ function FormBody({ target, dayId, onDone }: { target: FormTarget; dayId: string
   const hasLocation = !!base?.location;
 
   return (
+    <Sheet
+      open
+      confirmOnClose={JSON.stringify(initialValues) !== JSON.stringify(values)}
+      onClose={() => onDone(false)}
+      title={target?.mode === 'edit' ? '編輯行程項目' : '新增行程項目'}
+      footer={(requestClose) => (
+        <>
+          <Button variant="ghost" onClick={requestClose}>
+            取消
+          </Button>
+          <Button variant="primary" type="submit" form={FORM_ID}>
+            {target?.mode === 'edit' ? '儲存' : '加入行程'}
+          </Button>
+        </>
+      )}
+    >
     <form id={FORM_ID} className={s.form} onSubmit={submit} noValidate>
       <Field label="標題（必填）" error={errors.title} id={FIELD_IDS.title}>
         {(p) => (
           <TextInput
             {...p}
-            data-autofocus
             value={values.title}
             onChange={(e) => set('title', e.target.value)}
             placeholder="例：清水寺參拜"
@@ -249,7 +249,7 @@ function FormBody({ target, dayId, onDone }: { target: FormTarget; dayId: string
             {errors.participants}
           </span>
         ) : (
-          <span className={s.groupHint}>三人都選＝全員參加</span>
+          <span className={s.groupHint}>全選代表全員參加</span>
         )}
       </fieldset>
 
@@ -272,5 +272,6 @@ function FormBody({ target, dayId, onDone }: { target: FormTarget; dayId: string
         {(p) => <TextArea {...p} value={values.tips} onChange={(e) => set('tips', e.target.value)} rows={3} />}
       </Field>
     </form>
+    </Sheet>
   );
 }

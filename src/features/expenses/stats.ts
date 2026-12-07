@@ -1,10 +1,13 @@
 import type { DayPlan, Expense, ExpenseCategory, TravelerId } from '@/types';
-import { TRAVELER_IDS, TRIP } from '@/data/trip';
+import { LEGACY_TRAVELER_IDS, TRAVELER_IDS, TRIP } from '@/data/trip';
 import { addDays, dateLabel, diffDays } from '@/lib/date';
 import { BUDGET_EXCLUDED_CATEGORIES, dayCostJPY, toTWD } from '@/lib/money';
 
 // 記帳頁用的純函式：彙總、分組、結算。全部以「台幣」為共同單位（JPY 依傳入匯率換算）。
 // 所有彙總函式自己會略過已刪除（墓碑）的支出，呼叫端傳原始清單或過濾後的清單都安全。
+
+export const DEFAULT_EXPENSE_SHARERS = TRAVELER_IDS;
+export const EXPENSE_TRAVELER_IDS = LEGACY_TRAVELER_IDS;
 
 export const CATEGORY_ORDER: ExpenseCategory[] = ['food', 'transport', 'lodging', 'tickets', 'shopping', 'flight', 'other'];
 
@@ -21,14 +24,14 @@ export function expenseTWD(e: Expense, rate: number): number {
 
 /** 這筆支出的分攤者；未設定（或空陣列）=三人均分 */
 export function sharersOf(e: Pick<Expense, 'splitAmong'>): TravelerId[] {
-  const picked = e.splitAmong ? TRAVELER_IDS.filter((id) => e.splitAmong?.includes(id)) : [];
-  return picked.length ? picked : TRAVELER_IDS;
+  const picked = e.splitAmong ? EXPENSE_TRAVELER_IDS.filter((id) => e.splitAmong?.includes(id)) : [];
+  return picked.length ? picked : EXPENSE_TRAVELER_IDS;
 }
 
 /** 表單勾選結果 → 要存的 splitAmong：全選時回傳 undefined（代表三人均分），否則依固定順序回傳 */
 export function normalizeSplit(selected: readonly TravelerId[]): TravelerId[] | undefined {
-  const ordered = TRAVELER_IDS.filter((id) => selected.includes(id));
-  return ordered.length === TRAVELER_IDS.length ? undefined : ordered;
+  const ordered = EXPENSE_TRAVELER_IDS.filter((id) => selected.includes(id));
+  return ordered.length === EXPENSE_TRAVELER_IDS.length ? undefined : ordered;
 }
 
 export function totalTWD(list: readonly Expense[], rate: number, opts?: { exclude?: readonly ExpenseCategory[] }): number {
@@ -58,7 +61,7 @@ export interface Summary {
   overBudget: boolean;
 }
 
-export function summarize(list: readonly Expense[], rate: number, budgetTWD: number, people: number = TRAVELER_IDS.length): Summary {
+export function summarize(list: readonly Expense[], rate: number, budgetTWD: number, people: number = DEFAULT_EXPENSE_SHARERS.length): Summary {
   const items = live(list);
   const total = totalTWD(items, rate);
   const used = totalTWD(items, rate, { exclude: BUDGET_EXCLUDED_CATEGORIES });
@@ -165,7 +168,7 @@ export interface PayerStat {
 export function byPayer(list: readonly Expense[], rate: number): PayerStat[] {
   const items = live(list);
   const total = totalTWD(items, rate);
-  return TRAVELER_IDS.map((payer) => {
+  return EXPENSE_TRAVELER_IDS.map((payer) => {
     const mine = items.filter((e) => e.payer === payer);
     const paidTWD = totalTWD(mine, rate);
     return { payer, paidTWD, count: mine.length, pct: total > 0 ? paidTWD / total : 0 };
@@ -208,13 +211,13 @@ export function computeSettlement(list: readonly Expense[], rate: number): Settl
   // 淨額先四捨五入成整數台幣；加總若因進位差 1–2 元，補在絕對值最大的人身上，確保加總精確為 0
   const raw = zeroRecord();
   const net = zeroRecord();
-  for (const id of TRAVELER_IDS) {
+  for (const id of EXPENSE_TRAVELER_IDS) {
     raw[id] = paid[id] - owed[id];
     net[id] = Math.round(raw[id]) || 0;
   }
-  const drift = TRAVELER_IDS.reduce((s, id) => s + net[id], 0);
+  const drift = EXPENSE_TRAVELER_IDS.reduce((s, id) => s + net[id], 0);
   if (drift !== 0) {
-    const biggest = [...TRAVELER_IDS].sort((a, b) => Math.abs(raw[b]) - Math.abs(raw[a]))[0];
+    const biggest = [...EXPENSE_TRAVELER_IDS].sort((a, b) => Math.abs(raw[b]) - Math.abs(raw[a]))[0];
     net[biggest] -= drift;
   }
 
@@ -227,8 +230,8 @@ export function computeSettlement(list: readonly Expense[], rate: number): Settl
  * 三人情況下這個貪婪法就是最少筆數（最多 2 筆；有人淨額為 0 或兩人互相抵銷時只要 1 筆）。
  */
 export function minimalTransfers(net: Record<TravelerId, number>): Transfer[] {
-  const debtors = TRAVELER_IDS.filter((id) => net[id] < 0).map((id) => ({ id, left: -net[id] }));
-  const creditors = TRAVELER_IDS.filter((id) => net[id] > 0).map((id) => ({ id, left: net[id] }));
+  const debtors = EXPENSE_TRAVELER_IDS.filter((id) => net[id] < 0).map((id) => ({ id, left: -net[id] }));
+  const creditors = EXPENSE_TRAVELER_IDS.filter((id) => net[id] > 0).map((id) => ({ id, left: net[id] }));
   const out: Transfer[] = [];
   while (debtors.length && creditors.length) {
     debtors.sort((a, b) => b.left - a.left);

@@ -1,4 +1,5 @@
 import { Languages, Siren } from 'lucide-react';
+import { useState } from 'react';
 import { useNow } from '@/lib/hooks';
 import { Button, ErrorBoundary } from '@/ui';
 import { BudgetCard } from './BudgetCard';
@@ -20,6 +21,7 @@ import s from './dashboard.module.css';
 export function DashboardPage() {
   const now = useNow(30000);
   const phase = resolvePhase(now);
+  const [phrasePickerOpen, setPhrasePickerOpen] = useState(false);
 
   return (
     <div className={s.page}>
@@ -28,8 +30,8 @@ export function DashboardPage() {
       </ErrorBoundary>
 
       <nav className={s.quick} aria-label="快速入口">
-        <Button icon={<Languages />} onClick={() => scrollToSection('dash-staff')}>
-          給店員看
+        <Button icon={<Languages />} onClick={() => setPhrasePickerOpen(true)}>
+          日文卡
         </Button>
         <Button icon={<Siren />} onClick={() => scrollToSection('dash-emergency')}>
           緊急電話
@@ -55,7 +57,7 @@ export function DashboardPage() {
         <TravelCards />
       </ErrorBoundary>
       <ErrorBoundary area="給店員看">
-        <StaffCard />
+        <StaffCard pickerOpen={phrasePickerOpen} onClosePicker={() => setPhrasePickerOpen(false)} />
       </ErrorBoundary>
       <ErrorBoundary area="緊急資訊">
         <EmergencyCard />

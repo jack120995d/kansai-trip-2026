@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 describe('ItineraryPage (server render)', () => {
-  it('renders the day strip with all 7 days and the selected day header', () => {
+  it('renders the day strip with all 6 days and the selected day header', () => {
     const html = renderPage('d1');
     for (const d of SEED_DAYS) expect(html).toContain(`Day ${d.dayNumber}`);
     expect(html).toContain(day('d1').title);
@@ -48,24 +48,15 @@ describe('ItineraryPage (server render)', () => {
     expect(html).not.toContain('取消完成');
   });
 
-  it('shows only the selected variant plus shared items on Day 7', () => {
-    // 兩個方案有同名項目（例：回飯店領行李），所以用項目 id 判斷
-    const d7 = day('d7');
-    const has = (html: string, id: string) => html.includes(`id="it-${id}"`);
-    const html = renderPage('d7');
-    expect(html).toContain('方案 A');
-    expect(html).toContain('方案 B');
-    for (const it of d7.items) expect(has(html, it.id)).toBe(!it.variant || it.variant === 'A');
-
-    useTripStore.getState().setVariant('d7', 'B');
-    const htmlB = renderPage('d7');
-    for (const it of d7.items) expect(has(htmlB, it.id)).toBe(!it.variant || it.variant === 'B');
+  it('renders the return flight on the final day', () => {
+    const html = renderPage('d6');
+    expect(html).toContain('GK57');
+    expect(html).toContain('23:10');
   });
 
   it('offers the participant filter and traveler dots on Day 2', () => {
     const html = renderPage('d2');
     expect(html).toContain('篩選參加者');
-    expect(html).toContain('我和太太');
     expect(html).toContain('參加者：媽媽');
     // 沒有分流的日子不該出現篩選
     expect(renderPage('d3')).not.toContain('篩選參加者');

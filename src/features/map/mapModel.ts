@@ -160,6 +160,21 @@ export function totalKm(stops: Stop[]): number {
   return buildSections(stops).reduce((sum, sec) => sum + sectionKm(sec), 0);
 }
 
+/** 整天步行僅開放給短程、位置已確認且沒有安排搭車的路線。 */
+export function canWalkWholeDay(items: readonly ItineraryItem[], stops: readonly Stop[]): boolean {
+  if (stops.length < 2 || stops.some((stop) => stop.approx)) return false;
+  if (items.some((item) => item.kind === 'flight' || item.kind === 'tour' || (item.transport && item.transport.mode !== 'walk'))) {
+    return false;
+  }
+  let total = 0;
+  for (let i = 1; i < stops.length; i++) {
+    const km = haversineKm(stops[i - 1].location, stops[i].location);
+    if (km > 3) return false;
+    total += km;
+  }
+  return total <= 6;
+}
+
 /** 距離顯示：一位小數；太短的距離寫「<0.1」避免出現 0.0 */
 export function formatKm(km: number): string {
   return km > 0 && km < 0.1 ? '<0.1' : km.toFixed(1);

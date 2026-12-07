@@ -18,16 +18,34 @@ function emit(message: string) {
   listeners.forEach((fn) => fn(message));
 }
 
+let committed: { name: string; value: string } | undefined;
+
+export function withDurableWrite(name: string, value: string, publish: () => void) {
+  window.localStorage.setItem(name, value);
+  committed = { name, value };
+  try {
+    publish();
+  } finally {
+    committed = undefined;
+  }
+}
+
 export const safeStateStorage: StateStorage = {
   getItem(name) {
     try {
-      return window.localStorage.getItem(name);
+      const raw = window.localStorage.getItem(name);
+      if (!raw) return raw;
+      const record = JSON.parse(raw);
+      return record?.state && record.version === undefined
+        ? JSON.stringify({ ...record, version: 0 })
+        : raw;
     } catch {
       emit('瀏覽器不允許儲存資料，這次的修改關掉頁面後會消失');
       return null;
     }
   },
   setItem(name, value) {
+    if (committed?.name === name && committed.value === value) return;
     try {
       window.localStorage.setItem(name, value);
     } catch (e) {

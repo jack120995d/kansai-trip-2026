@@ -407,6 +407,7 @@ export function MapPage() {
         day={day}
         variantLabel={variantLabel}
         stops={dayStops}
+        items={dayItems}
         trackName={labels.track}
         groups={groups}
         onPickStop={pickStop}

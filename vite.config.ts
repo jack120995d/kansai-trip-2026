@@ -18,7 +18,7 @@ export default defineConfig({
       manifest: {
         name: '關西冬旅 2026',
         short_name: '關西冬旅',
-        description: '京阪神 12/8–12/14 家族旅行：行程、地圖、記帳、天氣',
+        description: '京都大阪 12/8–12/13：行程、地圖、記帳、天氣',
         lang: 'zh-Hant-TW',
         start_url: './',
         scope: './',
@@ -31,7 +31,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // 所有程式與樣式分塊都預快取，包括尚未開過的 lazy 分頁、面板與匯入驗證。
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}'],
+        navigateFallback: 'index.html',
         runtimeCaching: [
           {
             // 地圖圖磚（OSM 標準圖磚；只快取看過的區域，不預先大量下載，符合 OSM 使用政策）

@@ -54,7 +54,7 @@ describe('money', () => {
   const base: ItineraryItem = { id: 'x', title: 't', kind: 'sight' };
 
   it('multiplies per-person cost by participants', () => {
-    expect(itemCostJPY({ ...base, costJPY: 500 })).toBe(1500);
+    expect(itemCostJPY({ ...base, costJPY: 500 })).toBe(1000);
     expect(itemCostJPY({ ...base, costJPY: 3300, participants: ['me', 'wife'] })).toBe(6600);
   });
 
@@ -63,7 +63,15 @@ describe('money', () => {
   });
 
   it('filters items by selected variant', () => {
-    const d7 = SEED_DAYS.find((d) => d.id === 'd7') as DayPlan;
+    const d7: DayPlan = {
+      ...SEED_DAYS[0],
+      variants: [{ id: 'A', label: 'A' }, { id: 'B', label: 'B' }],
+      items: [
+        { ...base, id: 'd7-a2', variant: 'A', costJPY: 100 },
+        { ...base, id: 'd7-b5', variant: 'B', costJPY: 200 },
+        { ...base, id: 'd7-03' },
+      ],
+    };
     const a = activeItems(d7, 'A').map((i) => i.id);
     const b = activeItems(d7, 'B').map((i) => i.id);
     expect(a).toContain('d7-a2');
@@ -233,7 +241,7 @@ describe('wiki thumbnails', () => {
 
 describe('seed itinerary integrity', () => {
   it('covers 12/8–12/14 with unique ids and valid times', () => {
-    expect(SEED_DAYS.map((d) => d.date)).toEqual(['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14']);
+    expect(SEED_DAYS.map((d) => d.date)).toEqual(['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']);
     const ids = SEED_DAYS.flatMap((d) => d.items.map((i) => i.id));
     expect(new Set(ids).size).toBe(ids.length);
     for (const d of SEED_DAYS) {

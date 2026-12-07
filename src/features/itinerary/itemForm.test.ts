@@ -120,7 +120,7 @@ describe('buildItem', () => {
   it('stores all-travelers as no participants and a subset as a list', () => {
     expect(buildItem(form(), undefined, CTX).participants).toBeUndefined();
     expect(buildItem(form({ participants: ['mom'] }), undefined, CTX).participants).toEqual(['mom']);
-    expect(buildItem(form({ participants: ['wife', 'me'] }), undefined, CTX).participants).toEqual(['me', 'wife']);
+    expect(buildItem(form({ participants: ['mom', 'me'] }), undefined, CTX).participants).toBeUndefined();
   });
 
   it('converts tips lines, cost and times', () => {

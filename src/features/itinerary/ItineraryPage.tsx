@@ -14,8 +14,8 @@ import { ItemFormSheet, type FormTarget } from './ItemFormSheet';
 import { ItemRow, NowRow, TransportRow } from './ItemRow';
 import s from './ItineraryPage.module.css';
 
-type ParticipantFilter = 'all' | 'couple' | 'mom';
-const FILTER_GROUPS: Record<Exclude<ParticipantFilter, 'all'>, TravelerId[]> = { couple: ['me', 'wife'], mom: ['mom'] };
+type ParticipantFilter = 'all' | 'me' | 'mom';
+const FILTER_GROUPS: Record<Exclude<ParticipantFilter, 'all'>, TravelerId[]> = { me: ['me'], mom: ['mom'] };
 const WALK_TONE: Record<DayPlan['walkLevel'], Tone> = { easy: 'moss', moderate: 'gold', hard: 'maple' };
 const RATE_SOURCE_LABEL = { manual: '手動設定', live: '即時', fallback: '預設值' } as const;
 
@@ -309,7 +309,7 @@ export function ItineraryPage() {
                 onChange={(v) => setFilterState({ dayId: day.id, value: v })}
                 options={[
                   { value: 'all', label: '全部' },
-                  { value: 'couple', label: `${nameOf('me')}和${nameOf('wife')}` },
+                  { value: 'me', label: nameOf('me') },
                   { value: 'mom', label: nameOf('mom') },
                 ]}
               />

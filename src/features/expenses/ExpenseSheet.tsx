@@ -1,13 +1,13 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Trash2 } from 'lucide-react';
 import type { Currency, Expense, ExpenseCategory, TravelerId } from '@/types';
-import { TRAVELER_IDS, TRIP } from '@/data/trip';
+import { TRIP } from '@/data/trip';
 import { tokyoDate } from '@/lib/date';
 import { formatJPY, formatTWD, parseAmount, toJPY, toTWD } from '@/lib/money';
 import { useTripStore } from '@/store/useTripStore';
 import { useEffectiveRate, useTravelerName } from '@/store/selectors';
 import { Button, Chip, ConfirmButton, EXPENSE_CATEGORY_META, Field, Segmented, Sheet, TextInput, toast } from '@/ui';
-import { CATEGORY_ORDER, dateBucketKind, dayIdForDate, normalizeSplit } from './stats';
+import { CATEGORY_ORDER, dateBucketKind, dayIdForDate, DEFAULT_EXPENSE_SHARERS, EXPENSE_TRAVELER_IDS, normalizeSplit, sharersOf } from './stats';
 import s from './Expenses.module.css';
 
 const MAX_AMOUNT = 10_000_000;
@@ -53,11 +53,38 @@ export function ExpenseSheet({ editing, onClose }: { editing: Expense | null; on
   const [amount, setAmount] = useState(editing ? String(editing.amount) : '');
   const [currency, setCurrency] = useState<Currency>(editing?.currency ?? 'JPY');
   const [category, setCategory] = useState<ExpenseCategory>(editing?.category ?? 'food');
-  const [payer, setPayer] = useState<TravelerId>(editing?.payer ?? owner);
-  const [split, setSplit] = useState<TravelerId[]>(editing?.splitAmong?.length ? editing.splitAmong : TRAVELER_IDS);
+  const [payer, setPayer] = useState<TravelerId>(editing?.payer ?? (owner === 'wife' ? 'me' : owner));
+  const [split, setSplit] = useState<TravelerId[]>(editing ? sharersOf(editing) : DEFAULT_EXPENSE_SHARERS);
   const [date, setDate] = useState(editing?.date ?? tokyoDate());
   const [note, setNote] = useState(editing?.note ?? '');
   const [errors, setErrors] = useState<Errors>({});
+
+  const [saveError, setSaveError] = useState('');
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [initialDate] = useState(date);
+  const [initialPayer] = useState(payer);
+  const initialSplit = editing ? sharersOf(editing) : DEFAULT_EXPENSE_SHARERS;
+  const choices = editing && (editing.payer === 'wife' || initialSplit.includes('wife'))
+    ? EXPENSE_TRAVELER_IDS : DEFAULT_EXPENSE_SHARERS;
+  const dirty = amount !== (editing ? String(editing.amount) : '') ||
+    currency !== (editing?.currency ?? 'JPY') || category !== (editing?.category ?? 'food') ||
+    payer !== initialPayer || date !== initialDate || note !== (editing?.note ?? '') ||
+    split.length !== initialSplit.length || split.some((id) => !initialSplit.includes(id));
+
+  useEffect(() => {
+    if (!dirty) return;
+    const guard = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', guard);
+    return () => window.removeEventListener('beforeunload', guard);
+  }, [dirty]);
+
+  function requestClose() {
+    if (dirty) setConfirmDiscard(true);
+    else onClose();
+  }
 
   const parsed = parseAmount(amount);
   const validAmount = parsed !== null && parsed > 0 ? parsed : null;
@@ -106,41 +133,62 @@ export function ExpenseSheet({ editing, onClose }: { editing: Expense | null; on
       note: note.trim() || undefined,
       dayId: dayIdForDate(date, days),
     };
-    if (editing) {
-      updateExpense(editing.id, data);
-      toast('已更新這筆支出', 'success');
-    } else {
-      addExpense(data);
-      toast('已新增一筆支出', 'success');
+    try {
+      if (editing) updateExpense(editing.id, data);
+      else addExpense(data);
+    } catch {
+      setSaveError('儲存失敗，已保留表單內容。請確認手機儲存空間後再按一次儲存。');
+      return;
     }
+    toast(editing ? '已更新這筆支出' : '已新增一筆支出', 'success');
     onClose();
   }
 
   function remove() {
     if (!editing) return;
     const id = editing.id;
-    deleteExpense(id);
-    toast('已刪除這筆支出', 'info', { label: '復原', run: () => restoreExpense(id) });
+    try {
+      deleteExpense(id);
+    } catch {
+      setSaveError('刪除未儲存，原支出仍保留。請再試一次。');
+      return;
+    }
+    function restore() {
+      try {
+        restoreExpense(id);
+        toast('已復原這筆支出', 'success');
+      } catch {
+        toast('復原未儲存', 'error', { label: '重試', run: restore });
+      }
+    }
+    toast('已刪除這筆支出', 'info', { label: '復原', run: restore });
     onClose();
   }
 
   return (
     <Sheet
       open
-      onClose={onClose}
+      onClose={requestClose}
       title={editing ? '編輯支出' : '記一筆'}
-      footer={
+      footer={confirmDiscard ? (
         <>
-          <Button variant="secondary" onClick={onClose}>
+          <span role="alert">捨棄未儲存的變更？</span>
+          <Button variant="secondary" onClick={() => setConfirmDiscard(false)}>繼續編輯</Button>
+          <Button variant="primary" onClick={onClose}>捨棄</Button>
+        </>
+      ) : (
+        <>
+          <Button variant="secondary" onClick={requestClose}>
             取消
           </Button>
           <Button variant="primary" type="submit" form={formId}>
             {editing ? '儲存變更' : '新增支出'}
           </Button>
         </>
-      }
+      )}
     >
       <form id={formId} className={s.form} onSubmit={submit} noValidate>
+        {saveError && <p className={s.error} role="alert">{saveError}</p>}
         <div className={s.amountRow}>
           <Field label="金額" error={errors.amount}>
             {(p) => (
@@ -196,13 +244,13 @@ export function ExpenseSheet({ editing, onClose }: { editing: Expense | null; on
             className={s.tallSeg}
             value={payer}
             onChange={setPayer}
-            options={TRAVELER_IDS.map((id) => ({ value: id, label: nameOf(id) }))}
+            options={choices.map((id) => ({ value: id, label: nameOf(id) }))}
           />
         </div>
 
-        <Group label="誰要分攤" hint="沒勾的人不分攤這筆，預設三人均分" error={errors.split}>
+        <Group label="誰要分攤" hint="新支出預設由你和媽媽分攤" error={errors.split}>
           <div className={s.chips}>
-            {TRAVELER_IDS.map((id) => (
+            {choices.map((id) => (
               <Chip
                 key={id}
                 className={s.tall}

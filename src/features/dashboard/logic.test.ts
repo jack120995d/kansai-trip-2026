@@ -37,13 +37,13 @@ describe('resolvePhase', () => {
     expect(resolvePhase(new Date('2026-12-08T03:00:00+09:00'))).toBe('before');
   });
 
-  it('is during from takeoff through 12/14 Japan time', () => {
+  it('is during from takeoff through 12/13 Japan time', () => {
     expect(resolvePhase(new Date('2026-12-08T02:31:00+08:00'))).toBe('during');
-    expect(resolvePhase(new Date('2026-12-14T22:00:00+09:00'))).toBe('during');
+    expect(resolvePhase(new Date('2026-12-13T22:00:00+09:00'))).toBe('during');
   });
 
-  it('is after once the Japan date passes 12/14', () => {
-    expect(resolvePhase(new Date('2026-12-15T00:30:00+09:00'))).toBe('after');
+  it('is after once the Japan date passes 12/13', () => {
+    expect(resolvePhase(new Date('2026-12-14T00:30:00+09:00'))).toBe('after');
     expect(resolvePhase(new Date('2027-01-02T12:00:00+09:00'))).toBe('after');
   });
 });
@@ -185,7 +185,7 @@ describe('itemsForTraveler', () => {
       item('mom', '10:00', { participants: ['mom'] }),
     ];
     expect(itemsForTraveler(list, 'me').map((i) => i.id)).toEqual(['all', 'couple']);
-    expect(itemsForTraveler(list, 'wife').map((i) => i.id)).toEqual(['all', 'couple']);
+    expect(itemsForTraveler(list, 'wife').map((i) => i.id)).toEqual(['couple']);
     expect(itemsForTraveler(list, 'mom').map((i) => i.id)).toEqual(['all', 'mom']);
   });
 });

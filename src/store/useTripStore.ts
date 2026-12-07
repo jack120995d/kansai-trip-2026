@@ -3,19 +3,33 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { DayPlan, Expense, ItineraryItem, RateCache, Reminder, Settings } from '@/types';
 import { SEED_DAYS } from '@/data/itinerary';
 import { SEED_REMINDERS } from '@/data/reminders';
-import { DEFAULT_SETTINGS } from '@/data/trip';
+import { DEFAULT_SETTINGS, TRAVELER_IDS } from '@/data/trip';
 import { uid } from '@/lib/id';
 import { mergeExpenses, mergeReminderDone, type MergeStats } from '@/lib/sync';
 import type { ExportBundle } from './schema';
-import { safeStateStorage } from './persistStorage';
+import { daySignature, legacyDaySignatures, legacyItemIds, legacyReminderIds } from './legacySeeds';
+import { safeStateStorage, withDurableWrite } from './persistStorage';
 
 export const STORE_KEY = 'kansai-trip-state';
-const STORE_VERSION = 1;
+const STORE_VERSION = 2;
+const partialize = (s: TripState): PersistedState => ({
+  days: s.days,
+  daysUpdatedAt: s.daysUpdatedAt,
+  legacyItinerary: s.legacyItinerary,
+  variantByDay: s.variantByDay,
+  expenses: s.expenses,
+  reminders: s.reminders,
+  favorites: s.favorites,
+  settings: s.settings,
+  rateCache: s.rateCache,
+  deviceId: s.deviceId,
+});
 
 export interface PersistedState {
   days: DayPlan[];
   /** 行程最後修改時間：匯入時判斷哪邊比較新 */
   daysUpdatedAt: number;
+  legacyItinerary?: { days: DayPlan[]; variantByDay: Record<string, string> };
   /** 有二選一方案的日子目前選哪個 */
   variantByDay: Record<string, string>;
   expenses: Expense[];
@@ -85,6 +99,7 @@ function initialState(): PersistedState {
   return {
     days: clone(SEED_DAYS),
     daysUpdatedAt: 0,
+    legacyItinerary: undefined,
     variantByDay: {},
     expenses: [],
     reminders: clone(SEED_REMINDERS),
@@ -95,13 +110,51 @@ function initialState(): PersistedState {
   };
 }
 
+export function migrateLegacyTrip(persisted: unknown): PersistedState {
+  const base = initialState();
+  const p = (persisted ?? {}) as Partial<PersistedState>;
+  const editedDays = Array.isArray(p.days)
+    ? p.days.filter((day) => legacyDaySignatures[day.id] !== daySignature(day))
+    : [];
+  const edits = new Map(editedDays.map((day) => [day.date, day]));
+  const oldReminders = Array.isArray(p.reminders) ? p.reminders : [];
+  const remindersById = new Map(oldReminders.map((r) => [r.id, r]));
+  return {
+    ...base,
+    ...p,
+    settings: { ...base.settings, ...(p.settings ?? {}) },
+    days: base.days.map((day) => ({
+      ...day,
+      items: [...day.items, ...(edits.get(day.date)?.items ?? [])
+        .filter((item) => !legacyItemIds.has(item.id) && !day.items.some((seed) => seed.id === item.id))],
+    })),
+    variantByDay: {},
+    legacyItinerary: p.legacyItinerary ?? (p.days && (editedDays.length || Object.keys(p.variantByDay ?? {}).length)
+      ? { days: p.days, variantByDay: p.variantByDay ?? {} }
+      : undefined),
+    expenses: Array.isArray(p.expenses) ? p.expenses : [],
+    reminders: [
+      ...base.reminders
+        .filter((r) => !Array.isArray(p.reminders) || !legacyReminderIds.has(r.id) || remindersById.has(r.id))
+        .map((r) => ({ ...r, done: remindersById.get(r.id)?.done ?? r.done })),
+      ...oldReminders.filter((r) => !legacyReminderIds.has(r.id) && !base.reminders.some((seed) => seed.id === r.id)),
+    ],
+  };
+}
+
 function mapDay(days: DayPlan[], dayId: string, fn: (d: DayPlan) => DayPlan): DayPlan[] {
   return days.map((d) => (d.id === dayId ? fn(d) : d));
 }
 
 export const useTripStore = create<TripState>()(
   persist(
-    (set, get) => ({
+    (set, get) => {
+      // Commit to disk first, so a failed write never changes the visible ledger.
+      function commit(patch: Partial<PersistedState>) {
+        const state = partialize({ ...get(), ...patch });
+        withDurableWrite(STORE_KEY, JSON.stringify({ state, version: STORE_VERSION }), () => set(patch));
+      }
+      return {
       ...initialState(),
 
       updateDay(dayId, patch) {
@@ -199,26 +252,26 @@ export const useTripStore = create<TripState>()(
       addExpense(e) {
         const now = Date.now();
         const id = uid('ex');
-        set((s) => ({ expenses: [...s.expenses, { ...e, id, createdAt: now, updatedAt: now, device: s.deviceId }] }));
+        commit({ expenses: [...get().expenses, { ...e, splitAmong: e.splitAmong?.length ? e.splitAmong : TRAVELER_IDS, id, createdAt: now, updatedAt: now, device: get().deviceId }] });
         return id;
       },
 
       updateExpense(id, patch) {
-        set((s) => ({
-          expenses: s.expenses.map((x) => (x.id === id ? { ...x, ...patch, id: x.id, updatedAt: Date.now() } : x)),
-        }));
+        commit({
+          expenses: get().expenses.map((x) => (x.id === id ? { ...x, ...patch, id: x.id, updatedAt: Date.now() } : x)),
+        });
       },
 
       deleteExpense(id) {
-        set((s) => ({
-          expenses: s.expenses.map((x) => (x.id === id ? { ...x, deleted: true, updatedAt: Date.now() } : x)),
-        }));
+        commit({
+          expenses: get().expenses.map((x) => (x.id === id ? { ...x, deleted: true, updatedAt: Date.now() } : x)),
+        });
       },
 
       restoreExpense(id) {
-        set((s) => ({
-          expenses: s.expenses.map((x) => (x.id === id ? { ...x, deleted: false, updatedAt: Date.now() } : x)),
-        }));
+        commit({
+          expenses: get().expenses.map((x) => (x.id === id ? { ...x, deleted: false, updatedAt: Date.now() } : x)),
+        });
       },
 
       toggleReminder(id) {
@@ -260,6 +313,7 @@ export const useTripStore = create<TripState>()(
           reminders: s.reminders.map((r) => ({ id: r.id, done: r.done })),
           days: s.days,
           daysUpdatedAt: s.daysUpdatedAt,
+          legacyItinerary: s.legacyItinerary,
         };
       },
 
@@ -285,12 +339,17 @@ export const useTripStore = create<TripState>()(
         const remindersMerged = reminders.filter((r, i) => r.done !== s.reminders[i]?.done).length;
         let itineraryReplaced = false;
         const patch: Partial<PersistedState> = { expenses: merged, reminders };
+        if (b.legacyItinerary && !s.legacyItinerary) patch.legacyItinerary = b.legacyItinerary as unknown as PersistedState['legacyItinerary'];
         if (opts.includeItinerary && b.days && (b.daysUpdatedAt ?? 0) > s.daysUpdatedAt) {
           patch.days = b.days as unknown as DayPlan[];
           patch.daysUpdatedAt = b.daysUpdatedAt;
           itineraryReplaced = true;
         }
-        set(patch);
+        try {
+          commit(patch);
+        } catch {
+          return { ok: false, error: '匯入未儲存，請確認手機儲存空間後重試' };
+        }
         return { ok: true, expenses: stats, itineraryReplaced, remindersMerged };
       },
 
@@ -298,34 +357,16 @@ export const useTripStore = create<TripState>()(
         const deviceId = get().deviceId;
         set({ ...initialState(), deviceId });
       },
-    }),
+      };
+    },
     {
       name: STORE_KEY,
       version: STORE_VERSION,
       storage: createJSONStorage(() => safeStateStorage),
-      partialize: (s): PersistedState => ({
-        days: s.days,
-        daysUpdatedAt: s.daysUpdatedAt,
-        variantByDay: s.variantByDay,
-        expenses: s.expenses,
-        reminders: s.reminders,
-        favorites: s.favorites,
-        settings: s.settings,
-        rateCache: s.rateCache,
-        deviceId: s.deviceId,
-      }),
-      // 舊版或損毀的資料：保留能用的欄位，其餘補預設值
-      migrate: (persisted) => {
-        const base = initialState();
-        const p = (persisted ?? {}) as Partial<PersistedState>;
-        return {
-          ...base,
-          ...p,
-          settings: { ...base.settings, ...(p.settings ?? {}) },
-          days: Array.isArray(p.days) && p.days.length ? p.days : base.days,
-          expenses: Array.isArray(p.expenses) ? p.expenses : [],
-          reminders: Array.isArray(p.reminders) ? p.reminders : base.reminders,
-        };
+      partialize,
+      migrate: (persisted, version) => {
+        if (version >= STORE_VERSION) throw new Error('Unsupported trip storage version');
+        return migrateLegacyTrip(persisted);
       },
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<PersistedState>;

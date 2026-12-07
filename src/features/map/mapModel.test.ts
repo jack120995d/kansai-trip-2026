@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SEED_DAYS } from '@/data/itinerary';
 import { activeItems } from '@/lib/money';
 import type { ItineraryItem } from '@/types';
-import { buildSections, buildStops, groupPins, legBetween, pinKey, sectionKm, sectionPaths, totalKm } from './mapModel';
+import { buildSections, buildStops, canWalkWholeDay, groupPins, legBetween, pinKey, sectionKm, sectionPaths, totalKm } from './mapModel';
 
 const mk = (id: string, lat: number | null, lng = 135.0, extra: Partial<ItineraryItem> = {}): ItineraryItem => ({
   id,
@@ -13,6 +13,17 @@ const mk = (id: string, lat: number | null, lng = 135.0, extra: Partial<Itinerar
 });
 
 const day = { id: 'dx', dayNumber: 2 };
+
+describe('whole-day walking links', () => {
+  it('supports short walks and excludes cross-city legs or planned transit, even without a mapped station', () => {
+    const nearby = [mk('a', 35), mk('b', 35.005)];
+    expect(canWalkWholeDay(nearby, buildStops(day, nearby))).toBe(true);
+    const far = [nearby[0], mk('c', 34.66)];
+    expect(canWalkWholeDay(far, buildStops(day, far))).toBe(false);
+    const rail = [nearby[0], mk('train', null, 135, { kind: 'transport', transport: { mode: 'train' } }), nearby[1]];
+    expect(canWalkWholeDay(rail, buildStops(day, rail))).toBe(false);
+  });
+});
 
 describe('buildStops', () => {
   it('skips items without coordinates', () => {
@@ -65,14 +76,19 @@ describe('real seed data', () => {
       const stops = buildStops(d, items);
       const located = items.filter((i) => i.location);
       expect(stops.flatMap((s) => s.items).map((i) => i.id), d.id).toEqual(located.map((i) => i.id));
-      expect(stops.map((s) => s.order), d.id).toEqual(stops.map((_, i) => i + 1));
+      const mapped = stops.filter((s) => !s.approx);
+      expect(mapped.map((s) => s.order), d.id).toEqual(mapped.map((_, i) => i + 1));
     }
   });
 });
 
 describe('兵分兩路 (tracks)', () => {
-  const day2 = SEED_DAYS.find((d) => d.id === 'd2')!;
-  const stops2 = buildStops(day2, activeItems(day2));
+  const stops2 = buildStops(day, [
+    mk('start', 35),
+    mk('museum', 34.94, 135.03, { participants: ['me', 'wife'] }),
+    mk('far-stop', 35.6, 134.3, { participants: ['mom'] }),
+    mk('end', 34.98),
+  ]);
 
   it('does not merge same-coordinate items that belong to different tracks', () => {
     const stops = buildStops(day, [
@@ -90,7 +106,7 @@ describe('兵分兩路 (tracks)', () => {
     expect(buildSections(stops)).toHaveLength(1);
   });
 
-  it('splits real Day 2 into before / two tracks / after, and keeps tracks apart', () => {
+  it('splits a legacy day into before / two tracks / after, and keeps tracks apart', () => {
     const sections = buildSections(stops2);
     expect(sections.map((s) => s.key)).toEqual(['before', 'track:me,wife', 'track:mom', 'after']);
     for (const sec of sections) {

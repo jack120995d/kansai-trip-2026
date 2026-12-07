@@ -195,12 +195,12 @@ export function KoyoPlanner() {
       <div className={s.note}>
         <p>
           <Info aria-hidden="true" />
-          <span>以下是例年見頃資料，實際會依當年氣溫提前或延後（近年偏晚）。出發前請點即時情報確認。</span>
+          <span><strong>例年推估</strong>依歷年見頃日期計算。今年的預報與現地狀況請開啟外部情報，需連網。</span>
         </p>
         {!error && (
           <a className={s.linkBtn} href={kokotoUrl(start, end, prefs)} target="_blank" rel="noreferrer">
             <ExternalLink aria-hidden="true" />
-            在 kokoto 看三家即時預測
+            外部情報・kokoto 今年預報
             <span className="visually-hidden">（另開新視窗）</span>
           </a>
         )}
@@ -209,7 +209,7 @@ export function KoyoPlanner() {
       {analysis && analysis.results.length > 0 && (
         <Card as="section" className={s.summaryCard} aria-labelledby={titleId}>
           <h3 className={s.summaryTitle} id={titleId}>
-            <span className={`num ${s.bigNum}`}>{analysis.results.length}</span> 個景點在這段期間看得到紅葉
+            例年推估有 <span className={`num ${s.bigNum}`}>{analysis.results.length}</span> 個景點可賞紅葉
           </h3>
           <p className={s.summarySub}>
             {region}・{windowLabel(start, end)}，其中 <span className="num">{peakSpots}</span> 個在這段期間有見頃日
@@ -217,7 +217,7 @@ export function KoyoPlanner() {
           <DayBars summary={analysis.summary} />
           {analysis.summary.bestBy === 'peak' && (
             <p className={s.best}>
-              最佳日期：{formatDateList(analysis.summary.bestDates)}
+              例年推估最佳日期：{formatDateList(analysis.summary.bestDates)}
               <span className={s.bestSub}>（當天有 {bestPeak} 處見頃）</span>
             </p>
           )}
@@ -243,7 +243,7 @@ export function KoyoPlanner() {
       {analysis && analysis.results.length === 0 && (
         <EmptyState
           icon={<SearchX />}
-          title="這段期間看不到紅葉"
+          title="例年推估這段期間無可賞景點"
           body={
             analysis.win
               ? `${windowLabel(start, end)}${region}多數已落葉，或還沒轉紅。${region}最多景點見頃的時段是 ${windowLabel(analysis.win.start, analysis.win.end)}。`

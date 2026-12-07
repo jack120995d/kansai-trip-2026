@@ -26,9 +26,20 @@ const PHRASES: Phrase[] = [
   },
 ];
 
+const EMERGENCY_PHRASES: Phrase[] = [
+  { id: 'ambulance', when: '叫救護車', lines: ['救急車を呼んでください。'], zh: '請幫我叫救護車。' },
+  { id: 'police', when: '報警', lines: ['警察を呼んでください。'], zh: '請幫我報警。' },
+  { id: 'lost', when: '和家人走散', lines: ['家族とはぐれました。', '連絡するのを手伝っていただけますか？'], zh: '我和家人走散了，可以幫我聯絡家人嗎？' },
+  { id: 'unwell', when: '身體不舒服', lines: ['具合が悪いです。', '近くの病院を教えてください。'], zh: '我身體不舒服，請告訴我附近的醫院在哪裡。' },
+];
+
 /** 給店員看：媽媽不吃生食。大字日文，按鈕可全版放大 */
-export function StaffCard() {
+export function StaffCard({ pickerOpen, onClosePicker }: { pickerOpen: boolean; onClosePicker: () => void }) {
   const [shown, setShown] = useState<Phrase | null>(null);
+  const close = () => {
+    setShown(null);
+    onClosePicker();
+  };
   return (
     <section className={s.section} id="dash-staff" aria-labelledby="dash-staff-title">
       <SectionHeader eyebrow="媽媽不吃生食" id="dash-staff-title" title="給店員看" />
@@ -51,8 +62,8 @@ export function StaffCard() {
         ))}
       </div>
 
-      <Sheet open={shown != null} onClose={() => setShown(null)} title="給店員看">
-        {shown && (
+      <Sheet open={pickerOpen || shown != null} onClose={close} title={shown?.when ?? '日文卡'}>
+        {shown ? (
           <div className={s.staffBig}>
             <p className={s.staffBigJa} lang="ja">
               {shown.lines.map((l) => (
@@ -62,6 +73,18 @@ export function StaffCard() {
               ))}
             </p>
             <p className={s.staffBigZh}>{shown.zh}</p>
+            {pickerOpen && <Button onClick={() => setShown(null)}>返回日文卡</Button>}
+          </div>
+        ) : (
+          <div className={s.staff}>
+            <h3>用餐</h3>
+            {PHRASES.map((phrase) => (
+              <Button key={phrase.id} onClick={() => setShown(phrase)}>{phrase.id === 'raw' ? '請煮熟' : '牛排全熟'}</Button>
+            ))}
+            <h3>緊急情境</h3>
+            {EMERGENCY_PHRASES.map((phrase) => (
+              <Button key={phrase.id} onClick={() => setShown(phrase)}>{phrase.when}</Button>
+            ))}
           </div>
         )}
       </Sheet>
